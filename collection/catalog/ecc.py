@@ -73,8 +73,9 @@ class ECC(Source):
                     price = Decimal(p.group(1).replace(".", "").replace(",", "."))
                 except InvalidOperation:
                     price = None
-            img = re.search(r'<img src="\.\./(content/productos/[^"]+)"', block)
-            cover = re.sub(r"_web_76\.", "_WEB_156.", f"{self.website}/{img.group(1)}", flags=re.I) if img else ""
+            # Use the image exactly as listed: larger renditions (_WEB_156) don't exist for every volume.
+            img = re.search(r"(content/productos/[^\"'\s>]+\.(?:jpe?g|png|gif|webp))", block, re.I)
+            cover = f"{self.website}/{img.group(1)}" if img else ""
             products.append(
                 Product(
                     source_id=link.group(1),

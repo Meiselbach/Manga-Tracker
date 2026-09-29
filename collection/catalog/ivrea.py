@@ -75,7 +75,9 @@ class Ivrea(Source):
         for img, num in GALLERY_RE.findall(raw):
             covers.setdefault(int(num), img)
         if not covers:
-            m_img = re.search(r'<meta property="og:image" content="([^"]+)"', raw)
+            m_img = re.search(r'<meta property="og:image" content="([^"]+)"', raw) or re.search(
+                r'src="(https://www\.editorialivrea\.com/ESP/wp-content/uploads/(?!.*logo)[^"]+\.(?:jpe?g|png|webp))"', raw, re.I
+            )
             covers = {1: m_img.group(1)} if m_img else {1: ""}
             single = single or not m_total
 

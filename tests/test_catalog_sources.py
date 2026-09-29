@@ -169,5 +169,5 @@ class TestECC:
         assert (p.series_title, p.number, p.total, p.price) == ("Dorohedoro", 5, 23, Decimal("9.95"))
         assert p.release_date == date(2018, 5, 8)
         assert p.authors == ["Q - Hayashida"]
-        assert p.cover_url.endswith("_WEB_156.jpg")
+        assert p.cover_url.endswith("_web_76.jpg")
         assert p.shop_url == "https://www.ecceditorial.com/comic/dorohedoro-num-05-4488.html"
