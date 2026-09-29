@@ -1,5 +1,8 @@
 """Shopify storefronts publish their catalogue at /products.json — one request per 250 products."""
 
+import html
+import logging
+import re
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -9,6 +12,8 @@ from .base import Http, Product, Source, isbn13, norm, split_title
 DEMOGRAPHICS = {"seinen": "Seinen", "shonen": "Shonen", "shojo": "Shojo", "josei": "Josei", "kodomo": "Kodomo"}
 GENERIC_TAGS = {"bl", "yaoi", "yuri", "gl", "tomos unicos", "novedades", "preventa", "manga", "manhwa", "novela"}
 SINGLE_TAGS = {"tomos unicos", "tomo unico"}
+
+log = logging.getLogger(__name__)
 
 
 class ShopifySource(Source):
@@ -28,6 +33,9 @@ class ShopifySource(Source):
                 return
             page += 1
 
+    date_field = "published_at"  # which Shopify timestamp best approximates the release date
+    author_re = None  # regex over a product page that captures the author block, if the theme shows one
+
     def products(self, http: Http, limit: int | None = None):
         raw = list(self.raw_products(http, limit))
         parsed = []
@@ -35,7 +43,41 @@ class ShopifySource(Source):
             if p := self.to_product(item):
                 parsed.append((item, p))
         self.assign_authors(parsed)
+        if self.author_re:
+            self.authors_from_pages(http, parsed)
         return [p for _, p in parsed]
+
+    def authors_from_pages(self, http: Http, parsed):
+        """The bulk JSON has no author field; the product page does. One page per series is enough,
+        and series that already have an author in the database are skipped."""
+        from ..models import Series
+
+        known = {
+            norm(title)
+            for title in Series.objects.filter(publisher__name__iexact=self.publisher)
+            .exclude(author="")
+            .values_list("title", flat=True)
+        }
+        groups = defaultdict(list)
+        for _, p in parsed:
+            groups[norm(p.series_title)].append(p)
+        for key, items in groups.items():
+            if key in known:
+                continue
+            first = min(items, key=lambda p: p.number)
+            try:
+                page = http.get(first.shop_url)
+            except Exception as exc:  # a missing page must not stop the import
+                log.warning("%s: no puedo leer %s (%s)", self.name, first.shop_url, exc)
+                continue
+            block = self.author_re.search(page)
+            names = [html.unescape(n).strip() for n in re.findall(r"<h3>([^<]+)</h3>", block.group(0))] if block else []
+            names = [n for part in names for n in re.split(r",| y |/", part) if n.strip()]
+            if not names:
+                continue
+            for p in items:
+                p.authors = [n.strip() for n in names]
+                p.aliases = [a for a in p.aliases if norm(a) not in {norm(n) for n in names}]
 
     def to_product(self, item) -> Product | None:
         variant = item["variants"][0] if item.get("variants") else {}
@@ -47,7 +89,7 @@ class ShopifySource(Source):
             price = Decimal(str(variant.get("price"))) if variant.get("price") else None
         except InvalidOperation:
             price = None
-        published = (item.get("published_at") or "")[:10]
+        published = (item.get(self.date_field) or item.get("published_at") or "")[:10]
         images = item.get("images") or []
         return Product(
             source_id=str(item["id"]),
@@ -90,5 +132,9 @@ class MilkyWay(ShopifySource):
     publisher = "Milky Way"
     website = "https://www.milkywayediciones.com"
     delay = 1.0
+    # `published_at` was reset for ~120 products when the shop opened (May 2016); `created_at`
+    # follows each volume's announcement closely, so it is the better release-date estimate.
+    date_field = "created_at"
+    author_re = re.compile(r'<div class="product-main__author">.*?</div>', re.S)
 
 

@@ -15,6 +15,7 @@
     {% if vol.comment and show_notes %}<span class="note-dot"></span>{% endif %}
     <span class="read-mark">✓ LEÍDO</span>
   </button>
+  {% if cat.release_date %}<span class="vol-year" title="Salida: {{ cat.release_date|date:'F Y' }}">{{ cat.release_date|date:"Y" }}</span>{% endif %}
   {% if not readonly %}
   <button type="button" class="edit" hx-get="{% url 'volume_edit' entry.pk n %}" hx-target="#modal-body" aria-label="Comentario y detalles del tomo {{ n }}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>

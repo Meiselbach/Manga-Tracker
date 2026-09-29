@@ -6,6 +6,7 @@ import html
 import json
 import re
 from collections import defaultdict
+from datetime import date
 from decimal import Decimal
 
 from .base import Http, Product, Source, isbn13, norm, split_title, tidy_title
@@ -28,6 +29,13 @@ def original_image(url: str) -> str:
         return url or ""
     image_id = m.group(2)
     return f"{m.group(1)}/img/p/{'/'.join(image_id)}/{image_id}.jpg"
+
+
+def added_on(value) -> date | None:
+    try:
+        return date.fromisoformat(str(value)[:10]) if value and not str(value).startswith("0000") else None
+    except ValueError:
+        return None
 
 
 def embedded_product(raw_html: str) -> dict:
@@ -88,6 +96,8 @@ class PrestaShopSource(Source):
                     authors=[a.strip() for a in re.split(r",| y ", authors) if a.strip()][:4],
                     single_volume=number is None,
                     total=announced_total(text),
+                    # When the volume was added to the shop: close to its release.
+                    release_date=added_on(data.get("date_add")),
                     aliases=[data.get("category") or ""],
                 )
             )

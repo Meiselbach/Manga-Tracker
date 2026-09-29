@@ -10,7 +10,7 @@
   <div class="cat-info">
     {% if cat.isbn %}<span>ISBN <b class="num">{{ cat.isbn }}</b></span>{% endif %}
     {% if cat.price %}<span>PVP <b>{{ cat.price|euro }}</b></span>{% endif %}
-    {% if cat.release_date %}<span>{{ cat.release_date|date:"M Y" }}</span>{% endif %}
+    {% if cat.release_date %}<span>Salida <b>{{ cat.release_date|date:"F Y" }}</b></span>{% endif %}
     {% if cat.shop_url %}<a href="{{ cat.shop_url }}" target="_blank" rel="noopener">Ver en la tienda ↗</a>{% endif %}
   </div>
   {% endif %}

@@ -64,6 +64,28 @@ class TestShopifyMapping:
         assert single.single_volume and single.number == 1
 
 
+class FakeHttp:
+    def __init__(self, pages):
+        self.pages, self.requests = pages, 0
+
+    def get(self, url, **kw):
+        self.requests += 1
+        return self.pages[url]
+
+
+@pytest.mark.django_db
+def test_milkyway_reads_author_from_product_page_once_per_series():
+    src = MilkyWay()
+    raw = [shopify_item(1, "Kasane, Vol. 1", ["Kasane", "Seinen"]), shopify_item(2, "Kasane, Vol. 2", ["Kasane"])]
+    parsed = [(item, src.to_product(item)) for item in raw]
+    src.assign_authors(parsed)
+    page = '<div class="product-main__author"> <a href="#"><h3>Daruma Matsuura</h3></a> </div>'
+    http = FakeHttp({"https://www.milkywayediciones.com/products/kasane-vol-1": page})
+    src.authors_from_pages(http, parsed)
+    assert http.requests == 1
+    assert [p.authors for _, p in parsed] == [["Daruma Matsuura"], ["Daruma Matsuura"]]
+
+
 def product(pid, series, number, **kw):
     return Product(source_id=str(pid), title=f"{series}, Vol. {number}", series_title=series, number=number, **kw)
 

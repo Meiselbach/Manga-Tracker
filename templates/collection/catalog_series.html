@@ -38,7 +38,7 @@
         {% if v.cover_url %}<img class="vol-cover" src="{{ v.cover_url|thumb:220 }}" alt="Tomo {{ v.number }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}
         <span class="no">{{ v.number }}</span>
       </span>
-      {% if v.price %}<span class="vol-price">{{ v.price|euro }}</span>{% endif %}
+      <span class="vol-price">{% if v.release_date %}{{ v.release_date|date:"Y" }}{% endif %}{% if v.release_date and v.price %} · {% endif %}{% if v.price %}{{ v.price|euro }}{% endif %}</span>
     </a>
     {% endfor %}
   </div>
