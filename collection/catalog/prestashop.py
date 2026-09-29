@@ -9,7 +9,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
-from .base import Http, Product, Source, isbn13, norm, split_title, tidy_title
+from .base import Http, Product, Source, choose_covers, isbn13, norm, split_title, tidy_title
 
 SKIP_RE = re.compile(r"\b(pack|lote|camiseta|tote|totebag|bolsa|marcap[aá]ginas|p[oó]ster|l[aá]mina|merch)\b", re.I)
 ISBN_RE = re.compile(r"ISBN\s*:?\s*([0-9Xx][0-9Xx\-\s]{12,20})")
@@ -41,6 +41,39 @@ def added_on(value) -> date | None:
 def embedded_product(raw_html: str) -> dict:
     m = re.search(r'data-product="([^"]+)"', raw_html)
     return json.loads(html.unescape(m.group(1))) if m else {}
+
+
+TEXT_AUTHORS_RE = re.compile(
+    r"Autor(?:es|a|as)?\s*:\s*(.+?)(?=\s+(?:Sinopsis|Serie|Tomo|Páginas|ISBN|Precio|Esta|Este|La|El|Los|Las|Un|Una)\b|[.\"“«]|$)",
+    re.I,
+)
+
+
+def text_authors(text: str) -> str:
+    """«Autor : NOKUTO KOIKE Serie cerrada de tres volúmenes…» → «NOKUTO KOIKE»."""
+    m = TEXT_AUTHORS_RE.search(text)
+    return m.group(1).strip(" ,;") if m and len(m.group(1)) <= 80 else ""
+
+
+def person_name(name: str) -> str:
+    name = " ".join(name.split()).strip(" ,;.")
+    return name.title() if name.isupper() and len(name) > 3 else name
+
+
+def share_category_authors(products):
+    """Kibook files products in per-author/per-series categories. A volume whose page names no
+    author takes the author of the other products in its (non-generic) category."""
+    by_category = defaultdict(list)
+    for p in products:
+        cat = p.aliases[0] if p.aliases else ""
+        if cat and cat not in GENERIC_CATEGORIES:
+            by_category[cat].append(p)
+    for items in by_category.values():
+        known = list(dict.fromkeys(a for p in items for a in p.authors))
+        if known:
+            for p in items:
+                if not p.authors:
+                    p.authors = known[:4]
 
 
 def announced_total(text: str) -> int | None:
@@ -78,7 +111,7 @@ class PrestaShopSource(Source):
             name = tidy_title(html.unescape(data.get("name") or item["name"]))
             series, number, variant = split_title(name, trailing_number=self.trailing_numbers)
             m_isbn = ISBN_RE.search(text) or ISBN_RE.search(" ".join(features.values()))
-            authors = features.get("autores") or features.get("autor") or ""
+            authors = features.get("autores") or features.get("autor") or text_authors(text)
             cover = original_image(((item.get("cover") or {}).get("large") or {}).get("url", ""))
             result.append(
                 Product(
@@ -93,14 +126,20 @@ class PrestaShopSource(Source):
                     else None,
                     cover_url=cover,
                     shop_url=item["url"],
-                    authors=[a.strip() for a in re.split(r",| y ", authors) if a.strip()][:4],
+                    authors=[person_name(a) for a in re.split(r",| y |&", authors) if a.strip()][:4],
                     single_volume=number is None,
                     total=announced_total(text),
                     # When the volume was added to the shop: close to its release.
                     release_date=added_on(data.get("date_add")),
                     aliases=[data.get("category") or ""],
+                    gallery=[
+                        original_image((img.get("bySize", {}).get("large_default") or {}).get("url", ""))
+                        for img in data.get("images", [])
+                    ],
                 )
             )
+        share_category_authors(result)
+        choose_covers(http, result)
         for p in result:
             # Categories are sometimes per author, so only trust one that looks like the title.
             cats = [norm(a.replace("-", " ")) for a in p.aliases if a not in GENERIC_CATEGORIES]

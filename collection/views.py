@@ -11,6 +11,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_POST
 
 from .forms import BulkMarkForm, ImportUploadForm, SeriesEntryForm, VolumeForm
+from .catalog.base import variant_rank
 from .importer import WorkbookError, apply_import, find_or_create_series, parse_spec, parse_workbook
 from .models import Language, Publisher, Series, UserSeries, Volume
 from .stats import collection_stats, summarize, user_collection
@@ -266,7 +267,7 @@ def catalog_by_number(series):
     """Publisher catalogue volumes of a series, one per number (regular edition preferred)."""
     result = {}
     for cv in series.catalog_volumes.all():
-        if cv.number not in result or (result[cv.number].variant and not cv.variant):
+        if cv.number not in result or variant_rank(cv.variant) < variant_rank(result[cv.number].variant):
             result[cv.number] = cv
     return result
 

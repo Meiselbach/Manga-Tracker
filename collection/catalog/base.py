@@ -105,6 +105,35 @@ def split_title(title: str, trailing_number: bool = True) -> tuple[str, int | No
     return title.strip(" ,.:-"), None, edition
 
 
+SPECIAL_EDITION_RE = re.compile(r"especial|limitad|coleccionista|deluxe|dura|box|cofre|pack", re.I)
+
+
+def variant_rank(variant: str) -> int:
+    """Regular edition first, then plain variants (tapa blanda…), special editions last."""
+    if not variant:
+        return 0
+    return 2 if SPECIAL_EDITION_RE.search(variant) else 1
+
+
+def image_hash(data: bytes) -> int:
+    """64-bit difference hash: visually similar images give hashes a few bits apart."""
+    import io
+
+    from PIL import Image
+
+    im = Image.open(io.BytesIO(data)).convert("L").resize((9, 8))
+    px = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
+    bits = 0
+    for row in range(8):
+        for col in range(8):
+            bits = (bits << 1) | (px[row * 9 + col] > px[row * 9 + col + 1])
+    return bits
+
+
+def hash_distance(a: int, b: int) -> int:
+    return bin(a ^ b).count("1")
+
+
 def isbn13(value) -> str:
     digits = re.sub(r"[^0-9Xx]", "", str(value or ""))
     return digits if re.fullmatch(r"97[89]\d{10}", digits) else ""
@@ -147,6 +176,16 @@ class Http:
                 raise
         raise RuntimeError("unreachable")
 
+    def get_bytes(self, url: str) -> bytes:
+        wait = self.delay - (time.monotonic() - self._last)
+        if wait > 0:
+            time.sleep(wait)
+        self._last = time.monotonic()
+        self.requests += 1
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            return resp.read()
+
     def json(self, url: str, headers: dict | None = None):
         return json.loads(self.get(url, accept="application/json", headers=headers))
 
@@ -174,6 +213,7 @@ class Product:
     aliases: list[str] = field(default_factory=list)  # other names the series is known by
     language: str = "es"
     series_url: str = ""  # the series' own page in the store, if it has one
+    gallery: list[str] = field(default_factory=list)  # every image of the product, when the store has several
 
 
 class Source:
@@ -189,6 +229,38 @@ class Source:
     def known_volumes(self) -> dict[str, CatalogVolume]:
         """Volumes already imported with full details, so slow sources can skip their pages."""
         return {v.source_id: v for v in CatalogVolume.objects.filter(source=self.key).exclude(isbn="")}
+
+
+def choose_covers(http: Http, products: list[Product]) -> None:
+    """Special editions are often shown with a promo shot (the box, the extras) instead of the cover.
+    When such a product has several images and the same volume exists in a more regular edition,
+    use the image that looks most like the regular edition's cover."""
+    by_volume = defaultdict(list)
+    for p in products:
+        by_volume[(norm(p.series_title), p.number)].append(p)
+    hashes: dict[str, int | None] = {}
+
+    def fingerprint(url):
+        if url not in hashes:
+            try:
+                hashes[url] = image_hash(http.get_bytes(url))
+            except Exception as exc:  # unreadable image: just don't use it for comparisons
+                log.warning("No puedo analizar la imagen %s (%s)", url, exc)
+                hashes[url] = None
+        return hashes[url]
+
+    for items in by_volume.values():
+        items.sort(key=lambda p: variant_rank(p.variant))
+        reference = items[0]
+        if not reference.cover_url:
+            continue
+        for p in items[1:]:
+            if len(p.gallery) < 2 or variant_rank(p.variant) <= variant_rank(reference.variant):
+                continue
+            ref = fingerprint(reference.cover_url)
+            scored = [(hash_distance(ref, h), url) for url in p.gallery if ref is not None and (h := fingerprint(url)) is not None]
+            if scored:
+                p.cover_url = min(scored)[1]
 
 
 # --- ingest ------------------------------------------------------------------------------------
@@ -257,7 +329,7 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
     old_covers = {v.cover_url for v in known.values() if v.cover_url}  # covers this source set before
 
     for key, items in groups.items():
-        items.sort(key=lambda p: (p.number, bool(p.variant)))
+        items.sort(key=lambda p: (p.number, variant_rank(p.variant)))
         first = items[0]
         series = existing.get(key) or _match_claimable(key, items, claimable)
         if series is None:

@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from .base import Http, Product, Source, isbn13, norm, split_title
+from .base import Http, Product, Source, choose_covers, isbn13, norm, split_title
 
 DEMOGRAPHICS = {"seinen": "Seinen", "shonen": "Shonen", "shojo": "Shojo", "josei": "Josei", "kodomo": "Kodomo"}
 GENERIC_TAGS = {"bl", "yaoi", "yuri", "gl", "tomos unicos", "novedades", "preventa", "manga", "manhwa", "novela"}
@@ -45,7 +45,9 @@ class ShopifySource(Source):
         self.assign_authors(parsed)
         if self.author_re:
             self.authors_from_pages(http, parsed)
-        return [p for _, p in parsed]
+        products = [p for _, p in parsed]
+        choose_covers(http, products)
+        return products
 
     def authors_from_pages(self, http: Http, parsed):
         """The bulk JSON has no author field; the product page does. One page per series is enough,
@@ -100,6 +102,7 @@ class ShopifySource(Source):
             isbn=isbn13(variant.get("sku")) or isbn13(variant.get("barcode")),
             price=price,
             cover_url=images[0]["src"] if images else "",
+            gallery=[img["src"] for img in images],
             shop_url=f"{self.website.rstrip('/')}/products/{item['handle']}",
             release_date=date.fromisoformat(published) if published else None,
             demographic=next((DEMOGRAPHICS[k] for k in tag_keys if k in DEMOGRAPHICS), ""),

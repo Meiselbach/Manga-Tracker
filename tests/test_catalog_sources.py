@@ -22,7 +22,65 @@ class TestTitles:
         assert split_title("Akame ga Kill! Edición Coleccionista 1") == ("Akame ga Kill!", 1, "Edición Coleccionista")
 
 
+def _png(draw):
+    import io
+
+    from PIL import Image, ImageDraw
+
+    im = Image.new("RGB", (60, 84), "white")
+    draw(ImageDraw.Draw(im))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
+
+
+class FakeImages:
+    def __init__(self, images):
+        self.images, self.requests = images, 0
+
+    def get_bytes(self, url):
+        self.requests += 1
+        return self.images[url]
+
+
+def test_special_edition_uses_image_most_like_the_regular_cover():
+    from collection.catalog.base import choose_covers
+
+    cover = _png(lambda d: (d.rectangle([0, 0, 30, 84], fill="navy"), d.ellipse([35, 10, 55, 40], fill="red")))
+    promo = _png(lambda d: [d.line([0, y, 60, y], fill="gray", width=3) for y in range(0, 84, 8)])
+    back = _png(lambda d: d.rectangle([35, 60, 58, 80], fill="black"))
+    http = FakeImages({"regular.jpg": cover, "promo.jpg": promo, "front.jpg": cover, "back.jpg": back})
+    regular = Product(source_id="1", title="", series_title="Pisadas", number=1, variant="Tapa blanda", cover_url="regular.jpg")
+    limited = Product(
+        source_id="2",
+        title="",
+        series_title="Pisadas",
+        number=1,
+        variant="Ed. limitada tapa dura",
+        cover_url="promo.jpg",
+        gallery=["promo.jpg", "front.jpg", "back.jpg"],
+    )
+    choose_covers(http, [limited, regular])
+    assert limited.cover_url == "front.jpg"
+    assert regular.cover_url == "regular.jpg"
+
+
 class TestPrestaShop:
+    def test_authors_from_description_text(self):
+        from collection.catalog.prestashop import person_name, text_authors
+
+        assert text_authors("Autor : NOKUTO KOIKE Serie cerrada de tres volúmenes.") == "NOKUTO KOIKE"
+        assert text_authors("Autores : Carnby Kim y Youngchan Hwang Sinopsis: ...") == "Carnby Kim y Youngchan Hwang"
+        assert person_name("NOKUTO KOIKE") == "Nokuto Koike"
+
+    def test_category_shares_author(self):
+        from collection.catalog.prestashop import share_category_authors
+
+        known = Product(source_id="1", title="", series_title="El Cuaderno de Endô", number=1, authors=["Nojico Hayakawa"], aliases=["endo-nojico-hayakawa"])
+        unknown = Product(source_id="2", title="", series_title="El Diario de Endô", number=1, aliases=["endo-nojico-hayakawa"])
+        share_category_authors([known, unknown])
+        assert unknown.authors == ["Nojico Hayakawa"]
+
     def test_original_image_skips_padded_thumbnail(self):
         url = "https://kibookediciones.com/418-thickbox_default/ochikubimura.jpg"
         assert original_image(url) == "https://kibookediciones.com/img/p/4/1/8/418.jpg"
