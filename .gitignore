@@ -7,3 +7,4 @@ media/
 .env
 .pytest_cache/
 data/
+.claude/launch.json
