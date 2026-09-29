@@ -35,33 +35,63 @@ def norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
+# Edition markers that make a product a variant of the same volume, not a different volume.
+EDITION_RE = re.compile(
+    r"\s*[\(\[]?\s*\b(ed(?:ici[oó]n|\.)\s*(?:especial|limitada|coleccionista|tapa (?:dura|blanda))[^)\]]*"
+    r"|tapa (?:dura|blanda)|edici[oó]n \w+ con [^)\]]*)\s*[\)\]]?",
+    re.I,
+)
 VARIANT_RE = re.compile(r"\s*\((edici[oó]n [^)]*|ed\. [^)]*|limitada[^)]*|especial[^)]*|con [^)]*)\)\s*$", re.I)
 NUMBER_RES = [
-    re.compile(r"^(?P<series>.+?)[,.:\s]+(?:vol(?:umen)?\.?|tomo|n[º°o]\.?|n[uú]m\.?|#)\s*(?P<num>\d{1,3})\b(?P<rest>.*)$", re.I),
+    re.compile(
+        r"^(?P<series>.+?)[,.:\s]+(?:vol(?:umen)?\.?|tomo|n[º°o]\.?|n[uú]m\.?|#)\s*(?P<num>\d{1,3})\b(?P<rest>.*)$", re.I
+    ),
     re.compile(r"^(?P<series>.+?)\s+(?P<num>\d{1,3})(?P<rest>\s*(?:\(.*\))?)$"),
 ]
+ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10}
+ROMAN_RE = re.compile(r"^(?P<series>.+?)\s+(?P<num>X|IX|VI{0,3}|IV|I{1,3})\b(?P<rest>.*)$")
+LOWER_WORDS = {"a", "al", "de", "del", "el", "en", "la", "las", "los", "no", "o", "y", "e", "con", "por", "para", "un", "una"}
+
+
+def tidy_title(title: str) -> str:
+    """Fix SHOUTED store titles («YUUAN NO KANATA : Tras la oscuridad VOL.2» → «Yuuan no Kanata: Tras la oscuridad Vol.2»)."""
+    title = re.sub(r"\s+:", ":", " ".join(title.split()))
+    words = title.split()
+    out = []
+    for i, w in enumerate(words):
+        core = re.sub(r"[^A-Za-zÀ-ÿ]", "", w)
+        if core.isupper() and len(core) > 1 and core not in ROMAN:
+            w = w.lower() if (i and core.lower() in LOWER_WORDS) else w.capitalize()
+        out.append(w)
+    return " ".join(out)
 
 
 def split_title(title: str, trailing_number: bool = True) -> tuple[str, int | None, str]:
     """«Atelier of Witch Hat, Vol. 9 (Edición especial)» → ("Atelier of Witch Hat", 9, "Edición especial").
 
     `trailing_number` also accepts «Chainsaw Man 23»; turn it off for stores that always write «Vol.»
-    so titles like «Mob Psycho 100» are not mistaken for volume 100.
+    so titles like «Mob Psycho 100» are not mistaken for volume 100. Roman numerals after the title
+    («Antengai III Espiral de recuerdos») count as volume numbers.
     """
     title = " ".join(title.split())
+    edition = ""
+    if (m := EDITION_RE.search(title)) and m.start() > 0:
+        edition = m.group(1).strip()
+        title = (title[: m.start()] + " " + title[m.end() :]).strip()
+        title = " ".join(title.split())
     for rx in NUMBER_RES if trailing_number else NUMBER_RES[:1]:
         m = rx.match(title)
         if m:
             series = m.group("series").strip(" ,.:-–—")
-            rest = m.group("rest").strip()
-            variant = rest.strip("() ") if rest else ""
+            rest = m.group("rest").strip().strip("() ")
             if series:
-                return series, int(m.group("num")), variant
-    variant = ""
+                return series, int(m.group("num")), edition or rest
+    if m := ROMAN_RE.match(title):
+        return m.group("series").strip(" ,.:-"), ROMAN[m.group("num")], edition
     if m := VARIANT_RE.search(title):
-        variant = m.group(1)
+        edition = edition or m.group(1)
         title = title[: m.start()]
-    return title.strip(" ,.:-"), None, variant
+    return title.strip(" ,.:-"), None, edition
 
 
 def isbn13(value) -> str:
@@ -80,14 +110,14 @@ class Http:
         self._last = 0.0
         self.requests = 0
 
-    def get(self, url: str, *, accept: str = "*/*") -> str:
+    def get(self, url: str, *, accept: str = "*/*", headers: dict | None = None) -> str:
         for attempt in range(self.retries + 1):
             wait = self.delay - (time.monotonic() - self._last)
             if wait > 0:
                 time.sleep(wait)
             self._last = time.monotonic()
             self.requests += 1
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept, **(headers or {})})
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     charset = resp.headers.get_content_charset() or "utf-8"
@@ -106,8 +136,8 @@ class Http:
                 raise
         raise RuntimeError("unreachable")
 
-    def json(self, url: str):
-        return json.loads(self.get(url, accept="application/json"))
+    def json(self, url: str, headers: dict | None = None):
+        return json.loads(self.get(url, accept="application/json", headers=headers))
 
 
 # --- products & sources ------------------------------------------------------------------------
@@ -129,6 +159,7 @@ class Product:
     original_title: str = ""
     demographic: str = ""
     single_volume: bool = False
+    total: int | None = None  # announced size of the whole series, when the store says it
     aliases: list[str] = field(default_factory=list)  # other names the series is known by
 
 
@@ -201,6 +232,7 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
     claimable = {
         norm(s.title): s
         for s in Series.objects.filter(publisher=publisher, catalog_volumes__isnull=True).exclude(source=source.key)
+        if norm(s.title) not in groups  # an exact title match always beats an alias or a fuzzy match
     }
     known = {
         (v.source, v.source_id): v for v in CatalogVolume.objects.filter(source=source.key).select_related("series")
@@ -217,14 +249,15 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
             stats.series_matched += 1
             if norm(series.title) != key:
                 log.info("«%s» enlazada con «%s»", series.title, names[key])
+                existing.pop(norm(series.title), None)  # its old name must not attract other groups
                 series.title = names[key]  # use the publisher's official title
                 series.save(update_fields=["title"])
         existing[key] = series
         claimable = {k: v for k, v in claimable.items() if v.pk != series.pk}
 
         changed = set()
-        top = max(p.number for p in items)
-        if first.single_volume and len(items) == 1:
+        top = max([p.number for p in items] + [p.total or 0 for p in items])
+        if first.single_volume and len(items) == 1 and not first.total:
             top = 1
         if not series.total_volumes or series.total_volumes < top:
             series.total_volumes = top
