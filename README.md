@@ -31,6 +31,26 @@ Crea los usuarios `demo` y `amigo` (ya amigos entre sí; la contraseña está en
 
 Si existe `~/Downloads/Mangas (1).xlsx`, un test comprueba que la importación da los mismos totales que el Excel (314 tomos, 3.183,71 €, 27 faltantes, 285,90 € para acabar).
 
+## Catálogo de manga publicado en España
+
+`import_catalog` descarga el catálogo de las editoriales (tomos físicos con portada, enlace a su tienda y, cuando la hay, ISBN/precio/fecha) y lo enlaza con las series que los usuarios ya tenían.
+
+```bash
+.venv/Scripts/python manage.py import_catalog all          # todas
+.venv/Scripts/python manage.py import_catalog milkyway     # una
+.venv/Scripts/python manage.py import_catalog norma --limit 50 --dry-run
+```
+
+| Fuente | Cómo | Datos | Tiempo aprox. |
+|---|---|---|---|
+| `milkyway` | Shopify `products.json` | ISBN, precio, portada, tienda | segundos |
+| `kibook` | PrestaShop (JSON + ficha) | ISBN (a veces), precio, autores, total | 2 min |
+| `norma` | listado + JSON-LD de cada ficha | ISBN, precio, fecha, autores; compra en Norma Comics por ISBN | ~80 min la 1.ª vez, luego solo novedades |
+| `ivrea` | página de cada serie | portadas de cada tomo, autor, estado y total | ~25 min |
+| `ecc` | páginas de serie | precio, fecha, autores, portada | ~5 min |
+
+Se respetan `robots.txt` y pausas entre peticiones. Solo se guardan datos factuales y se enlaza a la tienda de cada editorial; las portadas se muestran desde sus servidores. **Panini** está detrás de una sala de espera anti-bots (Queue-it) y no se importa. **Planeta** solo tiene su catálogo en un portal con login para librerías.
+
 ## Estructura
 
 | App | Qué hace |

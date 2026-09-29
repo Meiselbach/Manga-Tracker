@@ -5,7 +5,7 @@
   <div><span class="eyebrow">Cuenta</span><h1>Ajustes y privacidad</h1></div>
   <a class="btn btn-ghost" href="{% url 'profile' user.username %}">Ver mi perfil público</a>
 </div>
-<form method="post" class="grid-2">
+<form method="post" class="grid-2 narrow">
   {% csrf_token %}
   <section class="card card-pad stack rise">
     <h2>Perfil</h2>

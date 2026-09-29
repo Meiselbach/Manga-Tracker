@@ -134,7 +134,8 @@ p { margin: 0; }
 
 /* ---------- layout ---------- */
 
-.wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+.wrap { position: relative; z-index: 1; max-width: 2200px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 56px); }
+.narrow { max-width: 1180px; }
 main.wrap { padding-top: 28px; padding-bottom: 96px; }
 .stack > * + * { margin-top: var(--gap, 16px); }
 .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -475,7 +476,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
   color: #fff;
   isolation: isolate;
 }
-.cover img { width: 100%; height: 100%; object-fit: cover; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .cover.generated::before {
   content: "";
   position: absolute;
@@ -542,7 +543,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 
 /* ---------- series cards (shelf grid) ---------- */
 
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 30px 20px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 11vw, 200px), 1fr)); gap: 30px 20px; }
 @media (max-width: 520px) { .shelf { grid-template-columns: repeat(2, 1fr); gap: 22px 14px; } }
 .s-card { display: block; text-decoration: none; }
 .s-card .cover { transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s; }
@@ -779,7 +780,7 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 
 /* ---------- landing ---------- */
 
-.landing { min-height: calc(100vh - 64px); display: grid; align-items: center; }
+.landing { min-height: calc(100vh - 64px); display: grid; align-items: center; max-width: 1280px; }
 .landing-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 40px 0 80px; }
 @media (max-width: 900px) { .landing-grid { grid-template-columns: 1fr; gap: 40px; } }
 .landing h1 { font-size: clamp(42px, 7vw, 80px); line-height: .98; letter-spacing: -.045em; font-variation-settings: "opsz" 144, "SOFT" 50; }

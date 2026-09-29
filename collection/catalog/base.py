@@ -37,8 +37,8 @@ def norm(text: str) -> str:
 
 # Edition markers that make a product a variant of the same volume, not a different volume.
 EDITION_RE = re.compile(
-    r"\s*[\(\[]?\s*\b(ed(?:ici[oó]n|\.)\s*(?:especial|limitada|coleccionista|tapa (?:dura|blanda))[^)\]]*"
-    r"|tapa (?:dura|blanda)|edici[oó]n \w+ con [^)\]]*)\s*[\)\]]?",
+    r"\s*[\(\[]?\s*\b(ed(?:ici[oó]n|\.)\s*(?:especial|limitada|coleccionista|tapa (?:dura|blanda))[^)\]\d]*"
+    r"|tapa (?:dura|blanda)|edici[oó]n \w+ con [^)\]\d]*)\s*[\)\]]?",
     re.I,
 )
 VARIANT_RE = re.compile(r"\s*\((edici[oó]n [^)]*|ed\. [^)]*|limitada[^)]*|especial[^)]*|con [^)]*)\)\s*$", re.I)
@@ -50,6 +50,14 @@ NUMBER_RES = [
 ]
 ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10}
 ROMAN_RE = re.compile(r"^(?P<series>.+?)\s+(?P<num>X|IX|VI{0,3}|IV|I{1,3})\b(?P<rest>.*)$")
+# «Segunda edición» is just a reprint of the same volume, not a different edition.
+REPRINT_RE = re.compile(
+    r"^(primera|segunda|tercera|cuarta|quinta|sexta|s[eé]ptima|octava|novena|d[eé]cima|\d+\.?[ªao]?)\s+edici[oó]n$", re.I
+)
+REPRINT_PAREN_RE = re.compile(
+    r"\s*\((?:primera|segunda|tercera|cuarta|quinta|sexta|s[eé]ptima|octava|novena|d[eé]cima|\d+\.?[ªao]?)\s+edici[oó]n\)",
+    re.I,
+)
 LOWER_WORDS = {"a", "al", "de", "del", "el", "en", "la", "las", "los", "no", "o", "y", "e", "con", "por", "para", "un", "una"}
 
 
@@ -61,7 +69,8 @@ def tidy_title(title: str) -> str:
     for i, w in enumerate(words):
         core = re.sub(r"[^A-Za-zÀ-ÿ]", "", w)
         if core.isupper() and len(core) > 1 and core not in ROMAN:
-            w = w.lower() if (i and core.lower() in LOWER_WORDS) else w.capitalize()
+            starts_clause = i == 0 or out[-1].endswith((".", ":", "!", "?"))
+            w = w.lower() if (not starts_clause and core.lower() in LOWER_WORDS) else w.capitalize()
         out.append(w)
     return " ".join(out)
 
@@ -74,6 +83,7 @@ def split_title(title: str, trailing_number: bool = True) -> tuple[str, int | No
     («Antengai III Espiral de recuerdos») count as volume numbers.
     """
     title = " ".join(title.split())
+    title = REPRINT_PAREN_RE.sub("", title)
     edition = ""
     if (m := EDITION_RE.search(title)) and m.start() > 0:
         edition = m.group(1).strip()
@@ -85,7 +95,8 @@ def split_title(title: str, trailing_number: bool = True) -> tuple[str, int | No
             series = m.group("series").strip(" ,.:-–—")
             rest = m.group("rest").strip().strip("() ")
             if series:
-                return series, int(m.group("num")), edition or rest
+                variant = edition or rest
+                return series, int(m.group("num")), "" if REPRINT_RE.match(variant) else variant
     if m := ROMAN_RE.match(title):
         return m.group("series").strip(" ,.:-"), ROMAN[m.group("num")], edition
     if m := VARIANT_RE.search(title):
@@ -161,6 +172,8 @@ class Product:
     single_volume: bool = False
     total: int | None = None  # announced size of the whole series, when the store says it
     aliases: list[str] = field(default_factory=list)  # other names the series is known by
+    language: str = "es"
+    series_url: str = ""  # the series' own page in the store, if it has one
 
 
 class Source:
@@ -172,6 +185,10 @@ class Source:
 
     def products(self, http: Http, limit: int | None = None):
         raise NotImplementedError
+
+    def known_volumes(self) -> dict[str, CatalogVolume]:
+        """Volumes already imported with full details, so slow sources can skip their pages."""
+        return {v.source_id: v for v in CatalogVolume.objects.filter(source=self.key).exclude(isbn="")}
 
 
 # --- ingest ------------------------------------------------------------------------------------
@@ -237,13 +254,16 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
     known = {
         (v.source, v.source_id): v for v in CatalogVolume.objects.filter(source=source.key).select_related("series")
     }
+    old_covers = {v.cover_url for v in known.values() if v.cover_url}  # covers this source set before
 
     for key, items in groups.items():
         items.sort(key=lambda p: (p.number, bool(p.variant)))
         first = items[0]
         series = existing.get(key) or _match_claimable(key, items, claimable)
         if series is None:
-            series = Series.objects.create(title=names[key], publisher=publisher, source=source.key)
+            series = Series.objects.create(
+                title=names[key], publisher=publisher, source=source.key, language=first.language
+            )
             stats.series_created += 1
         else:
             stats.series_matched += 1
@@ -262,12 +282,14 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
         if not series.total_volumes or series.total_volumes < top:
             series.total_volumes = top
             changed.add("total_volumes")
-        if first.cover_url and (not series.cover_url or series.source == source.key):
+        from_this_source = series.source == source.key or series.cover_url in old_covers
+        if first.cover_url and (not series.cover_url or from_this_source):
             if series.cover_url != first.cover_url:
                 series.cover_url = first.cover_url
                 changed.add("cover_url")
-        if first.shop_url and series.shop_url != first.shop_url and (not series.shop_url or series.source == source.key):
-            series.shop_url = first.shop_url
+        shop = next((p.series_url for p in items if p.series_url), "") or first.shop_url
+        if shop and series.shop_url != shop and (not series.shop_url or series.source == source.key):
+            series.shop_url = shop
             changed.add("shop_url")
         authors = ", ".join(dict.fromkeys(a for p in items for a in p.authors))
         if authors and not series.author:

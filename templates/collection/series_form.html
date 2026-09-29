@@ -10,7 +10,7 @@
   {% if not entry %}<a class="btn btn-ghost" href="{% url 'import_upload' %}">¿Muchas? Importa tu Excel</a>{% endif %}
 </div>
 
-<form method="post" class="stack" style="--gap:20px">
+<form method="post" class="stack narrow" style="--gap:20px">
   {% csrf_token %}
   {{ form.series_id }}
   {% if form.non_field_errors %}<div class="card card-pad"><ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}

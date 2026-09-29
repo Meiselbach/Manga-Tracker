@@ -20,6 +20,16 @@ TOTAL_RE = re.compile(r"serie (?:cerrada )?de (\d{1,3}|[a-zá-ú]+) (?:tomos|vol
 GENERIC_CATEGORIES = {"", "inicio", "colecciones", "tienda", "novedades"}
 
 
+def original_image(url: str) -> str:
+    """PrestaShop resizes covers onto padded square canvases («418-thickbox_default/…»); the
+    uploaded original lives at /img/p/4/1/8/418.jpg and fills the whole cover."""
+    m = re.match(r"(https?://[^/]+)/(\d+)-[a-z_]+/", url or "")
+    if not m:
+        return url or ""
+    image_id = m.group(2)
+    return f"{m.group(1)}/img/p/{'/'.join(image_id)}/{image_id}.jpg"
+
+
 def embedded_product(raw_html: str) -> dict:
     m = re.search(r'data-product="([^"]+)"', raw_html)
     return json.loads(html.unescape(m.group(1))) if m else {}
@@ -61,7 +71,7 @@ class PrestaShopSource(Source):
             series, number, variant = split_title(name, trailing_number=self.trailing_numbers)
             m_isbn = ISBN_RE.search(text) or ISBN_RE.search(" ".join(features.values()))
             authors = features.get("autores") or features.get("autor") or ""
-            cover = ((item.get("cover") or {}).get("large") or {}).get("url", "")
+            cover = original_image(((item.get("cover") or {}).get("large") or {}).get("url", ""))
             result.append(
                 Product(
                     source_id=str(item["id_product"]),
