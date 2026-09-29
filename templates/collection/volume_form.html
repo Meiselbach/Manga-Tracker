@@ -1,0 +1,22 @@
+<form class="modal-body stack" hx-post="{% url 'volume_edit' entry.pk number %}" hx-target="#vol-{{ number }}" hx-swap="outerHTML">
+  <div class="modal-head">
+    <div class="vol{% if form.instance.owned %} owned{% endif %}" style="--h: {{ entry.series.hue }}"><span class="no">{{ number }}</span></div>
+    <div style="min-width:0">
+      <span class="eyebrow">Tomo {{ number }}</span>
+      <h2 style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ entry.series.title }}</h2>
+    </div>
+  </div>
+  <div class="row" style="gap:22px">
+    {% include "_field.html" with field=form.owned %}
+    {% include "_field.html" with field=form.read %}
+  </div>
+  {% include "_field.html" with field=form.comment %}
+  <div class="grid-2" style="gap:14px">
+    {% include "_field.html" with field=form.price_paid %}
+    {% include "_field.html" with field=form.acquired_on %}
+  </div>
+  <div class="spread" style="margin-top:22px">
+    <button type="button" class="btn btn-ghost" data-close-modal>Cancelar</button>
+    <button type="submit" class="btn btn-accent">Guardar</button>
+  </div>
+</form>

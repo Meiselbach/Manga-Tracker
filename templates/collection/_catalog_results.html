@@ -1,0 +1,11 @@
+{% if results %}
+<div class="suggest">
+  <span class="small faint">¿Es una de estas? Ya existe en el catálogo:</span>
+  {% for series in results %}
+  <a href="{% url 'series_add' %}?series={{ series.pk }}">
+    {% include "collection/_cover.html" %}
+    <span><strong>{{ series.title }}</strong><br><span class="small faint">{{ series.publisher.name|default:"Sin editorial" }} · {{ series.get_language_display }}{% if series.total_volumes %} · {{ series.total_volumes }} tomos{% endif %}</span></span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Tu colección de manga, tomo a tomo{% endblock %}
+{% block main %}
+<main class="wrap landing">
+  <div class="landing-grid">
+    <section>
+      <span class="eyebrow rise">Para coleccionistas de manga físico</span>
+      <h1 class="rise" style="--i:1; margin-top: 14px">Tu colección,<br><em>tomo a tomo.</em></h1>
+      <p class="lede rise" style="--i:2">Qué tienes, qué te falta, cuánto llevas invertido y cuánto cuesta terminar cada serie. Sin hojas de cálculo.</p>
+      <div class="row rise" style="--i:3">
+        <a class="btn btn-accent btn-lg" href="{% url 'signup' %}">Crear mi estantería</a>
+        <a class="btn btn-ghost btn-lg" href="{% url 'login' %}">Ya tengo cuenta</a>
+      </div>
+      <div class="ticks rise" style="--i:4">
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Importa tu Excel en un minuto</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Comentarios en cada tomo</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Cotillea las estanterías de tus amigos</div>
+      </div>
+    </section>
+
+    <section class="showcase" aria-hidden="true">
+      <div class="card card-pad">
+        <div class="shelf-art">
+          <div class="spine" style="--h:8;--i:0;height:88%"><span>1</span><span class="bar"></span></div>
+          <div class="spine" style="--h:8;--i:1;height:88%"><span>2</span><span class="bar"></span></div>
+          <div class="spine" style="--h:8;--i:2;height:88%"><span>3</span><span class="bar"></span></div>
+          <div class="spine gap" style="--i:3;height:88%"><span>4</span><span></span></div>
+          <div class="spine" style="--h:8;--i:4;height:88%"><span>5</span><span class="bar"></span></div>
+          <div class="spine" style="--h:205;--i:5;height:74%"><span>1</span><span class="bar"></span></div>
+          <div class="spine" style="--h:205;--i:6;height:74%"><span>2</span><span class="bar"></span></div>
+          <div class="spine" style="--h:150;--i:7;height:96%"><span>1</span><span class="bar"></span></div>
+          <div class="spine" style="--h:150;--i:8;height:96%"><span>2</span><span class="bar"></span></div>
+          <div class="spine gap" style="--i:9;height:96%"><span>3</span><span></span></div>
+          <div class="spine" style="--h:38;--i:10;height:82%"><span>1</span><span class="bar"></span></div>
+          <div class="spine" style="--h:280;--i:11;height:90%"><span>1</span><span class="bar"></span></div>
+        </div>
+        <div class="plank"></div>
+      </div>
+      <div class="card floating f1">
+        <span class="eyebrow">Para acabar</span>
+        <div class="value num">285,90 €</div>
+        <span class="small muted">27 tomos en series activas</span>
+      </div>
+      <div class="card floating f2">
+        <span class="eyebrow">Colección</span>
+        <div class="value num">314 tomos</div>
+        <span class="small muted">102 series · 49 % leído</span>
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

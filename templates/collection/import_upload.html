@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Importar Excel{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="eyebrow">Paso 1 de 2</span><h1>Importa tu Excel</h1></div>
+</div>
+<div class="grid-2">
+  <form method="post" enctype="multipart/form-data" class="card card-pad stack rise">
+    {% csrf_token %}
+    <h2>Sube el archivo</h2>
+    <p class="muted">Leo la primera hoja y busco las columnas <b>MANGA</b>, <b>MANGAKA</b>, <b>EDITORIAL</b>, <b>ESTADO</b>, <b>TOMOS</b>, <b>TOTAL</b>, <b>€/V</b>, <b>COMENTARIOS</b> y <b>LEIDOS</b>. El orden da igual.</p>
+    {% include "_field.html" with field=form.file %}
+    <div><button class="btn btn-accent btn-lg" type="submit">Analizar archivo</button></div>
+  </form>
+  <section class="card card-pad stack rise" style="--i:1">
+    <h2>Qué hago con tus datos</h2>
+    <ul class="muted" style="margin:0; padding-left:18px; display:grid; gap:8px">
+      <li>Si tienes «16 de 20», marco del 1 al 16.</li>
+      <li>Leo comentarios como <i>«falta 11 y 14»</i> o <i>«tengo el 4»</i> para marcar los números exactos.</li>
+      <li>Los títulos con <i>(DE)</i> o <i>(JP)</i> se guardan con su idioma.</li>
+      <li>Antes de guardar nada, te enseño todo para que lo revises y corrijas.</li>
+      <li>Si vuelves a importar, las series que ya tenías se actualizan, no se duplican.</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

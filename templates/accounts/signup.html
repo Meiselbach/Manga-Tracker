@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Crear cuenta{% endblock %}
+{% block content %}
+<div class="auth rise">
+  <div class="card">
+    <span class="eyebrow">Empieza gratis</span>
+    <h1 style="margin-top:8px">Crea tu estantería</h1>
+    <p class="muted" style="margin-bottom:22px">En un minuto puedes tener tu colección importada.</p>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      <button class="btn btn-accent btn-lg" style="width:100%" type="submit">Crear cuenta</button>
+    </form>
+  </div>
+  <p class="muted small" style="text-align:center;margin-top:18px">¿Ya tienes cuenta? <a href="{% url 'login' %}">Entra</a></p>
+</div>
+{% endblock %}

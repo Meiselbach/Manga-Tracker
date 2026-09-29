@@ -1,0 +1,21 @@
+{% if state == "friends" %}
+<form method="post" action="{% url 'friend_remove' other.username %}" data-confirm="¿Dejar de ser amigo de {{ other.name }}?">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn btn-ghost btn-sm" type="submit">✓ Amigos</button>
+</form>
+{% elif state == "sent" %}
+<form method="post" action="{% url 'friend_remove' other.username %}">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn btn-ghost btn-sm" type="submit" title="Cancelar solicitud">Solicitud enviada</button>
+</form>
+{% elif state == "received" %}
+<form method="post" action="{% url 'friend_request' other.username %}">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn btn-accent btn-sm" type="submit">Aceptar solicitud</button>
+</form>
+{% elif state == "none" and user.is_authenticated %}
+<form method="post" action="{% url 'friend_request' other.username %}">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn btn-sm" type="submit">+ Añadir amigo</button>
+</form>
+{% endif %}

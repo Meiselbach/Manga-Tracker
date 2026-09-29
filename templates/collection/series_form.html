@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{% if entry %}Editar {{ entry.series.title }}{% else %}Añadir serie{% endif %}{% endblock %}
+{% block content %}
+<p style="margin-bottom:18px"><a class="small muted" href="{% if entry %}{% url 'series_detail' entry.pk %}{% else %}{% url 'collection' %}{% endif %}">← Volver</a></p>
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{% if entry %}Editar serie{% elif prefill %}Del catálogo{% else %}Nueva serie{% endif %}</span>
+    <h1>{% if entry %}{{ entry.series.title }}{% elif prefill %}{{ prefill.title }}{% else %}Añadir a tu colección{% endif %}</h1>
+  </div>
+  {% if not entry %}<a class="btn btn-ghost" href="{% url 'import_upload' %}">¿Muchas? Importa tu Excel</a>{% endif %}
+</div>
+
+<form method="post" class="stack" style="--gap:20px">
+  {% csrf_token %}
+  {{ form.series_id }}
+  {% if form.non_field_errors %}<div class="card card-pad"><ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+  <section class="card card-pad rise">
+    <div class="section-title"><h2>La serie</h2>{% if prefill or form.title.field.disabled %}<span class="small faint">Datos compartidos del catálogo</span>{% endif %}</div>
+    <div class="form-grid">
+      <div class="span-4">
+        {% include "_field.html" with field=form.title %}
+        {% if not entry and not prefill %}
+        <div id="catalog-suggest" hx-get="{% url 'catalog_search' %}" hx-trigger="input changed delay:300ms from:#id_title" hx-include="#id_title" hx-target="this"></div>
+        {% endif %}
+      </div>
+      {% include "_field.html" with field=form.language cls="span-2" %}
+      {% include "_field.html" with field=form.author cls="span-3" %}
+      {% include "_field.html" with field=form.publisher cls="span-3" %}
+      {% include "_field.html" with field=form.total_volumes cls="span-2" %}
+      {% include "_field.html" with field=form.cover_url cls="span-4" %}
+    </div>
+    <datalist id="publishers">{% for name in publisher_names %}<option value="{{ name }}">{% endfor %}</datalist>
+  </section>
+
+  <section class="card card-pad rise" style="--i:1">
+    <div class="section-title"><h2>Tu colección</h2></div>
+    <div class="form-grid">
+      {% include "_field.html" with field=form.status cls="span-3" %}
+      {% include "_field.html" with field=form.price_per_volume cls="span-3" %}
+      {% include "_field.html" with field=form.owned cls="span-3" %}
+      {% include "_field.html" with field=form.read cls="span-3" %}
+      {% include "_field.html" with field=form.notes cls="span-6" %}
+    </div>
+    <p class="small faint" style="margin-top:14px">Los comentarios tomo a tomo se añaden luego desde la ficha de la serie, con el lápiz de cada tomo.</p>
+  </section>
+
+  <div class="row">
+    <button class="btn btn-accent btn-lg" type="submit">{% if entry %}Guardar cambios{% else %}Añadir a mi colección{% endif %}</button>
+    <a class="btn btn-ghost btn-lg" href="{% if entry %}{% url 'series_detail' entry.pk %}{% else %}{% url 'collection' %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Colección{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ total_count }} series · {{ status_counts|get_item:"completed" }} completadas</span>
+    <h1>Colección</h1>
+  </div>
+  <div class="row">
+    <a class="btn btn-ghost" href="{% url 'import_upload' %}">Importar Excel</a>
+    <a class="btn btn-accent" href="{% url 'series_add' %}">Añadir serie</a>
+  </div>
+</div>
+{% if total_count %}
+{% include "collection/_collection_browser.html" %}
+{% else %}
+<div class="card empty rise">
+  <div class="kanji">空</div>
+  <h2>Aún no hay series</h2>
+  <p>Añade tu primera serie o importa tu Excel para llenar la estantería.</p>
+  <div class="row" style="justify-content:center">
+    <a class="btn btn-accent btn-lg" href="{% url 'import_upload' %}">Importar mi Excel</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'series_add' %}">Añadir una serie</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

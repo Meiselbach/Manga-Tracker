@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Amigos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="eyebrow">Comunidad</span><h1>Amigos</h1></div>
+</div>
+
+<form method="get" class="toolbar rise">
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" name="q" value="{{ q }}" placeholder="Busca coleccionistas por nombre de usuario…" autocomplete="off" aria-label="Buscar usuarios">
+  </div>
+  <button class="btn" type="submit">Buscar</button>
+</form>
+
+{% if q %}
+<section style="margin-bottom:34px">
+  <div class="section-title"><h2>Resultados para «{{ q }}»</h2></div>
+  {% if results %}
+  <div class="people">
+    {% for other, state in results %}
+    <div class="card person rise" style="--i: {{ forloop.counter0 }}">
+      <a class="avatar" style="--h: {{ other.hue }}" href="{% url 'profile' other.username %}">{{ other.initials }}</a>
+      <div class="who"><a href="{% url 'profile' other.username %}">{{ other.name }}</a><div class="s">@{{ other.username }}</div></div>
+      {% include "social/_friend_button.html" %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No hay nadie con ese nombre. Pídele a tu amigo su nombre de usuario exacto.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if received %}
+<section style="margin-bottom:34px">
+  <div class="section-title"><h2>Solicitudes recibidas <span class="badge">{{ received|length }}</span></h2></div>
+  <div class="people">
+    {% for link in received %}{% with other=link.from_user %}
+    <div class="card person rise">
+      <a class="avatar" style="--h: {{ other.hue }}" href="{% url 'profile' other.username %}">{{ other.initials }}</a>
+      <div class="who"><a href="{% url 'profile' other.username %}">{{ other.name }}</a><div class="s">@{{ other.username }}</div></div>
+      <form method="post" action="{% url 'friend_respond' link.pk 'accept' %}">{% csrf_token %}<button class="btn btn-accent btn-sm" type="submit">Aceptar</button></form>
+      <form method="post" action="{% url 'friend_respond' link.pk 'decline' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" aria-label="Rechazar">✕</button></form>
+    </div>
+    {% endwith %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <div class="section-title"><h2>Tus amigos</h2><span class="small faint">{{ friends|length }}</span></div>
+  {% if friends %}
+  <div class="people">
+    {% for other in friends %}
+    <a class="card person rise" style="--i: {{ forloop.counter0 }}; text-decoration:none" href="{% url 'profile' other.username %}">
+      <span class="avatar" style="--h: {{ other.hue }}">{{ other.initials }}</span>
+      <div class="who"><strong>{{ other.name }}</strong><div class="s">{{ other.series_total }} series · {{ other.volumes_total }} tomos</div></div>
+      <span class="faint">→</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty">
+    <div class="kanji">友</div>
+    <h2>Aún no tienes amigos aquí</h2>
+    <p>Busca a otros coleccionistas por su nombre de usuario y cotillead vuestras estanterías. Tu usuario es <b>@{{ user.username }}</b>.</p>
+  </div>
+  {% endif %}
+</section>
+
+{% if sent %}
+<section style="margin-top:34px">
+  <div class="section-title"><h3 class="muted">Solicitudes enviadas</h3></div>
+  <div class="row">
+    {% for link in sent %}<span class="chip" style="cursor:default">@{{ link.to_user.username }} · pendiente</span>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

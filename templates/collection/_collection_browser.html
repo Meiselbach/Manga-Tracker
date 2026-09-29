@@ -1,0 +1,77 @@
+{% load manga %}
+<form id="filters" class="stack" style="--gap:0"
+      hx-get="{{ request.path }}" hx-target="#results" hx-select="#results" hx-swap="outerHTML"
+      hx-push-url="true" hx-trigger="change, input from:#q delay:250ms">
+  <div class="chips" role="radiogroup" aria-label="Estado">
+    <label class="chip"><input class="visually-hidden" type="radio" name="status" value="" {% if not filters.status %}checked{% endif %}>Todas <span class="n">{{ total_count }}</span></label>
+    {% for value, label in statuses %}
+    <label class="chip"><input class="visually-hidden" type="radio" name="status" value="{{ value }}" {% if filters.status == value %}checked{% endif %}><span class="dot {{ value|status_bg }}" style="width:8px;height:8px;border-radius:99px"></span>{{ label }} <span class="n">{{ status_counts|get_item:value }}</span></label>
+    {% endfor %}
+  </div>
+  <div class="toolbar">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" name="q" value="{{ filters.q }}" placeholder="Buscar título, mangaka o editorial…" autocomplete="off" aria-label="Buscar">
+    </div>
+    <select name="publisher" aria-label="Editorial">
+      <option value="">Todas las editoriales</option>
+      {% for p in publishers %}<option value="{{ p.pk }}" {% if filters.publisher == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select>
+    <select name="sort" aria-label="Ordenar">
+      {% for key, label in sorts %}<option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <div class="seg" role="radiogroup" aria-label="Vista">
+      <label title="Estantería"><input class="visually-hidden" type="radio" name="view" value="grid" {% if view == "grid" %}checked{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></label>
+      <label title="Tabla (como el Excel)"><input class="visually-hidden" type="radio" name="view" value="table" {% if view == "table" %}checked{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></label>
+    </div>
+  </div>
+</form>
+
+<div id="results">
+  {% if not summaries %}
+  <div class="card empty"><div class="kanji">空</div><h2>Nada por aquí</h2><p>Ninguna serie coincide con estos filtros.</p></div>
+  {% elif view == "table" %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Manga</th><th>Mangaka</th><th>Editorial</th><th>Estado</th>
+          <th class="n">Tomos</th><th class="n">Total</th><th class="n">Faltan</th>
+          {% if show_prices %}<th class="n">€/V</th><th class="n">€T</th>{% endif %}
+          <th class="n">Leídos</th>
+          {% if show_prices %}<th class="n">Para acabar</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in summaries %}
+        <tr>
+          <td class="title"><a href="{% if readonly %}{% url 'profile_series' owner.username s.entry.pk %}{% else %}{% url 'series_detail' s.entry.pk %}{% endif %}">{{ s.series.title }}</a>{% with b=s.series.language|lang_badge %}{% if b %} <span class="faint small">{{ b }}</span>{% endif %}{% endwith %}</td>
+          <td class="muted">{{ s.series.author|default:"—" }}</td>
+          <td class="muted">{{ s.series.publisher.name|default:"—" }}</td>
+          <td><span class="pill {{ s.entry.status|status_class }}">{{ s.entry.get_status_display }}</span></td>
+          <td class="n">{{ s.owned_count }}</td>
+          <td class="n">{{ s.total|default:"—" }}</td>
+          <td class="n{% if s.missing_count and s.entry.is_wanted %} warn{% endif %}">{{ s.missing_count }}</td>
+          {% if show_prices %}<td class="n">{{ s.entry.price_per_volume|euro }}</td><td class="n">{{ s.value|euro }}</td>{% endif %}
+          <td class="n">{{ s.read_count }}</td>
+          {% if show_prices %}<td class="n">{% if s.cost_to_finish %}{{ s.cost_to_finish|euro }}{% else %}<span class="faint">—</span>{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>{{ totals.series_count }} series</td><td></td><td></td><td></td>
+          <td class="n">{{ totals.volumes_owned }}</td><td></td><td class="n">{{ totals.missing_total }}</td>
+          {% if show_prices %}<td class="n">{{ totals.avg_price|euro }}</td><td class="n">{{ totals.total_value|euro }}</td>{% endif %}
+          <td class="n">{{ totals.volumes_read }}</td>
+          {% if show_prices %}<td class="n">{{ totals.cost_to_finish|euro }}</td>{% endif %}
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="shelf">
+    {% for s in summaries %}{% include "collection/_series_card.html" with i=forloop.counter0|add:0 %}{% endfor %}
+  </div>
+  {% endif %}
+</div>

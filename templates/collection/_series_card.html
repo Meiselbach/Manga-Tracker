@@ -1,0 +1,11 @@
+{% load manga %}<a class="s-card rise{% if s.entry.status == 'dropped' %} is-dropped{% endif %}" style="--i: {{ i|default:0 }}" href="{% if readonly %}{% url 'profile_series' owner.username s.entry.pk %}{% else %}{% url 'series_detail' s.entry.pk %}{% endif %}">
+  {% include "collection/_cover.html" with series=s.series completed=s.is_complete %}
+  <div class="meta">
+    <div class="title">{{ s.series.title }}</div>
+    <div class="sub">{{ s.series.author|default:"—" }}</div>
+    <div class="progress{% if s.progress == 100 %} full{% endif %}">
+      {% if s.progress is not None %}<span class="track"><span style="width: {{ s.progress }}%"></span></span>{% endif %}
+      <span>{{ s.owned_count }}{% if s.total %}/{{ s.total }}{% endif %}</span>
+    </div>
+  </div>
+</a>

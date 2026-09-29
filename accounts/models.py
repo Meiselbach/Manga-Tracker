@@ -1,0 +1,34 @@
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class User(AbstractUser):
+    class Visibility(models.TextChoices):
+        PUBLIC = "public", "Pública"
+        FRIENDS = "friends", "Solo amigos"
+        PRIVATE = "private", "Privada"
+
+    display_name = models.CharField("nombre visible", max_length=60, blank=True)
+    bio = models.CharField("bio", max_length=200, blank=True)
+    visibility = models.CharField(
+        "quién puede ver tu colección",
+        max_length=10,
+        choices=Visibility.choices,
+        default=Visibility.FRIENDS,
+    )
+    show_prices = models.BooleanField("mostrar precios a otros", default=False)
+    show_notes = models.BooleanField("mostrar comentarios de tomos a otros", default=False)
+
+    @property
+    def name(self):
+        return self.display_name or self.username
+
+    @property
+    def initials(self):
+        parts = self.name.split()
+        return "".join(p[0] for p in parts[:2]).upper() or "?"
+
+    @property
+    def hue(self):
+        """Stable hue for the avatar, derived from the username."""
+        return sum(ord(c) * (i + 7) for i, c in enumerate(self.username)) % 360

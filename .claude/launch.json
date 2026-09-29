@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "manga-shelf",
+      "runtimeExecutable": "C:/Users/lukas/Work/manga-shelf/.venv/Scripts/python.exe",
+      "runtimeArgs": ["C:/Users/lukas/Work/manga-shelf/manage.py", "runserver", "127.0.0.1:8000", "--noreload"],
+      "port": 8000
+    }
+  ]
+}

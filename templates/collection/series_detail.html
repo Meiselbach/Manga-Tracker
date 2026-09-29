@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}{{ series.title }}{% endblock %}
+
+{% partialdef tile %}
+<div class="vol-cell" id="vol-{{ n }}">
+  <button type="button"
+          class="vol{% if vol.owned %} owned{% endif %}{% if vol.read %} read{% endif %}{% if not vol.owned and entry.is_wanted and series.total_volumes and n <= series.total_volumes %} missing{% endif %}"
+          style="--h: {{ series.hue }}"
+          {% if readonly %}disabled{% else %}hx-post="{% url 'volume_cycle' entry.pk n %}" hx-target="#vol-{{ n }}" hx-swap="outerHTML"{% endif %}
+          aria-label="Tomo {{ n }}{% if vol.owned %}, lo tengo{% endif %}{% if vol.read %}, leído{% endif %}"
+          title="{% if vol.comment and show_notes %}{{ vol.comment|truncatechars:80 }}{% else %}Tomo {{ n }}{% endif %}">
+    <span class="no">{{ n }}</span>
+    {% if vol.comment and show_notes %}<span class="note-dot"></span>{% endif %}
+    <span class="read-mark">✓ LEÍDO</span>
+  </button>
+  {% if not readonly %}
+  <button type="button" class="edit" hx-get="{% url 'volume_edit' entry.pk n %}" hx-target="#modal-body" aria-label="Comentario y detalles del tomo {{ n }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>
+  </button>
+  {% endif %}
+</div>
+{% endpartialdef %}
+
+{% partialdef series_numbers %}
+<div id="series-numbers"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="figures">
+    <div><div class="v">{{ summary.owned_count }}{% if summary.total %}<span class="faint">/{{ summary.total }}</span>{% endif %}</div><div class="l">Tengo</div></div>
+    <div><div class="v">{% if summary.total %}{{ summary.missing_count }}{% else %}—{% endif %}</div><div class="l">Faltan</div></div>
+    <div><div class="v">{{ summary.read_count }}</div><div class="l">Leídos</div></div>
+    {% if show_prices %}
+    <div>
+      {% if entry.is_wanted and summary.missing_count %}
+      <div class="v" style="color: var(--accent)">{{ summary.cost_to_finish|euro }}</div><div class="l">Para acabar</div>
+      {% else %}
+      <div class="v">{{ summary.value|euro }}</div><div class="l">Valor</div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div><div class="v">{% if summary.progress is not None %}{{ summary.progress }} %{% else %}—{% endif %}</div><div class="l">Completo</div></div>
+    {% endif %}
+  </div>
+  {% if summary.total %}
+  <div class="big-progress" role="img" aria-label="{{ summary.owned_count }} de {{ summary.total }} tomos, {{ summary.read_count }} leídos">
+    <span class="own" style="width: {% widthratio summary.owned_count summary.total 100 %}%"></span>
+    <span class="rd" style="width: {% widthratio summary.read_count summary.total 100 %}%"></span>
+  </div>
+  {% endif %}
+</div>
+{% endpartialdef %}
+
+{% partialdef volume_notes %}
+<section id="volume-notes" style="margin-top:28px"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="section-title"><h2>Comentarios por tomo</h2></div>
+  <div class="notes-list">
+    {% for v in entry.volumes.all %}{% if v.comment %}
+    <div class="note">
+      <div class="n">{{ v.number }}</div>
+      <div>
+        <p>{{ v.comment }}</p>
+        <p class="small faint" style="margin-top:6px">
+          {% if v.acquired_on %}Comprado el {{ v.acquired_on|date:"j M Y" }}{% endif %}
+          {% if v.price_paid is not None and show_prices %} · {{ v.price_paid|euro }}{% endif %}
+          {% if not readonly %} · <button class="link-btn small" hx-get="{% url 'volume_edit' entry.pk v.number %}" hx-target="#modal-body">Editar</button>{% endif %}
+        </p>
+      </div>
+    </div>
+    {% endif %}{% empty %}{% endfor %}
+  </div>
+  <p class="small faint" style="margin-top:10px">{% if readonly %}Los comentarios que {{ owner.name }} ha dejado en cada tomo.{% else %}Pulsa el lápiz de cualquier tomo para añadir un comentario, el precio que pagaste o la fecha de compra.{% endif %}</p>
+</section>
+{% endpartialdef %}
+
+{% block content %}
+<p style="margin-bottom:18px">
+  {% if readonly %}
+  <a class="small muted" href="{% url 'profile' owner.username %}">← Colección de {{ owner.name }}</a>
+  {% else %}
+  <a class="small muted" href="{% url 'collection' %}">← Colección</a>
+  {% endif %}
+</p>
+
+<section class="series-hero">
+  <div class="cover-wrap rise">
+    {% include "collection/_cover.html" with completed=summary.is_complete large=True %}
+  </div>
+  <div class="rest rise" style="--i:1">
+    <div class="row" style="gap:8px">
+      <span class="pill {{ entry.status|status_class }}">{{ entry.get_status_display }}</span>
+      {% if series.language != "es" %}<span class="pill">{{ series.get_language_display }}</span>{% endif %}
+    </div>
+    <h1>{{ series.title }}</h1>
+    <div class="meta-line">
+      <span>{{ series.author|default:"Mangaka desconocido" }}</span>
+      <span>{{ series.publisher.name|default:"Sin editorial" }}</span>
+      {% if show_prices %}<span>{{ entry.price_per_volume|euro }} / tomo</span>{% endif %}
+    </div>
+
+    {% partial series_numbers %}
+
+    <div class="row" style="margin-top:22px">
+      {% if readonly %}
+        {% if mine %}
+        <a class="btn btn-ghost" href="{% url 'series_detail' mine.pk %}">Ver en mi colección</a>
+        {% elif user.is_authenticated %}
+        <a class="btn btn-accent" href="{% url 'series_add' %}?series={{ series.pk }}">Añadir a mi colección</a>
+        {% endif %}
+      {% else %}
+      <a class="btn btn-ghost" href="{% url 'series_edit' entry.pk %}">Editar serie</a>
+      <form method="post" action="{% url 'series_delete' entry.pk %}" data-confirm="¿Quitar «{{ series.title }}» de tu colección? Se perderán sus comentarios.">
+        {% csrf_token %}<button class="btn btn-danger" type="submit">Quitar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if entry.notes and show_notes %}<p class="muted" style="margin-top:18px; white-space:pre-line">{{ entry.notes }}</p>{% endif %}
+  </div>
+</section>
+
+<section class="card card-pad rise" style="--i:2">
+  <div class="section-title">
+    <h2>Tomos</h2>
+    {% if not readonly %}<span class="small faint">Toca un tomo: <b>lo tengo</b> → <b>leído</b> → quitar. El lápiz abre su comentario.</span>{% endif %}
+  </div>
+  <div class="vol-grid" id="vol-grid">
+    {% for n, vol in tiles %}{% partial tile %}{% endfor %}
+  </div>
+  <div class="vol-legend">
+    <span><i style="background: linear-gradient(165deg, hsl({{ series.hue }} 38% 40%), hsl({{ series.hue }} 44% 22%))"></i>Lo tengo</span>
+    <span><i style="background: var(--read)"></i>Leído</span>
+    {% if entry.is_wanted %}<span><i style="border:1.5px dashed var(--accent); background: var(--accent-soft)"></i>Me falta</span>{% endif %}
+    <span><i style="border:1.5px dashed var(--line-strong)"></i>Sin marcar</span>
+    {% if show_notes %}<span><i style="background: var(--amber); width:8px; height:8px; border-radius:99px"></i>Tiene comentario</span>{% endif %}
+  </div>
+
+  {% if not readonly %}
+  <form method="post" action="{% url 'series_bulk' entry.pk %}" class="row" style="margin-top:26px; padding-top:20px; border-top:1px solid var(--line)">
+    {% csrf_token %}
+    <span class="label">Marcar varios:</span>
+    <input type="text" name="volumes" placeholder="p. ej. 1-10, 12" required style="width:170px" inputmode="numeric" aria-label="Tomos">
+    <select name="action" style="width:auto" aria-label="Acción">
+      {% for value, label in bulk_form.fields.action.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">Aplicar</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if show_notes %}{% partial volume_notes %}{% endif %}
+{% endblock %}

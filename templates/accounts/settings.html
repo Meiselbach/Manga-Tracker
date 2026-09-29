@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ajustes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="eyebrow">Cuenta</span><h1>Ajustes y privacidad</h1></div>
+  <a class="btn btn-ghost" href="{% url 'profile' user.username %}">Ver mi perfil público</a>
+</div>
+<form method="post" class="grid-2">
+  {% csrf_token %}
+  <section class="card card-pad stack rise">
+    <h2>Perfil</h2>
+    <div class="row" style="gap:16px">
+      <span class="avatar lg" style="--h: {{ user.hue }}">{{ user.initials }}</span>
+      <div><strong>@{{ user.username }}</strong><div class="small faint">Tus amigos te encuentran por este nombre.</div></div>
+    </div>
+    {% include "_field.html" with field=form.display_name %}
+    {% include "_field.html" with field=form.bio %}
+    {% include "_field.html" with field=form.email %}
+  </section>
+  <section class="card card-pad stack rise" style="--i:1">
+    <h2>Privacidad</h2>
+    <div class="field">
+      <span class="label">{{ form.visibility.label|capfirst }}</span>
+      {% for radio in form.visibility %}<label class="check">{{ radio.tag }} <span>{{ radio.choice_label }}</span></label>{% endfor %}
+    </div>
+    {% include "_field.html" with field=form.show_prices %}
+    {% include "_field.html" with field=form.show_notes %}
+    <p class="small faint">Tus precios y comentarios siempre los ves tú. Estas opciones solo afectan a lo que ven los demás.</p>
+    <div><button class="btn btn-accent" type="submit">Guardar ajustes</button></div>
+  </section>
+</form>
+{% endblock %}

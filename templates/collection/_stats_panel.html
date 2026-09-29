@@ -1,0 +1,32 @@
+{% load manga humanize %}
+<div class="stats">
+  <div class="card stat hero rise">
+    <span class="eyebrow">Tomos en la colección</span>
+    <div class="value">{{ stats.volumes_owned|intcomma }} <small>en {{ stats.series_count }} series</small></div>
+    <div class="meter" aria-label="Porcentaje leído"><span style="width: {{ stats.read_pct }}%"></span></div>
+    <div class="sub">{{ stats.volumes_read }} leídos · {{ stats.read_pct }} %</div>
+  </div>
+  {% if show_prices %}
+  <div class="card stat rise" style="--i:1">
+    <span class="eyebrow">Valor estimado</span>
+    <div class="value num">{{ stats.total_value|euro:0 }}</div>
+    <div class="sub">Media {{ stats.avg_price|euro }} / tomo</div>
+  </div>
+  <div class="card stat accent rise" style="--i:2">
+    <span class="eyebrow">Para acabar</span>
+    <div class="value num">{{ stats.cost_to_finish|euro }}</div>
+    <div class="sub">{{ stats.missing_wanted }} tomos en series activas</div>
+  </div>
+  {% else %}
+  <div class="card stat rise" style="--i:1">
+    <span class="eyebrow">Completadas</span>
+    <div class="value num">{{ stats.by_status|get_item:"completed" }}</div>
+    <div class="sub">series terminadas</div>
+  </div>
+  <div class="card stat rise" style="--i:2">
+    <span class="eyebrow">En marcha</span>
+    <div class="value num">{{ stats.missing_wanted }}</div>
+    <div class="sub">tomos pendientes en series activas</div>
+  </div>
+  {% endif %}
+</div>

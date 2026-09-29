@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}{{ owner.name }}{% endblock %}
+{% block content %}
+<div class="profile-head rise">
+  <span class="avatar lg" style="--h: {{ owner.hue }}">{{ owner.initials }}</span>
+  <div class="who">
+    <span class="eyebrow">@{{ owner.username }}{% if state == "self" %} · este eres tú{% endif %}</span>
+    <h1 style="margin-top:6px">{{ owner.name }}</h1>
+    {% if owner.bio %}<p class="muted" style="margin-top:6px">{{ owner.bio }}</p>{% endif %}
+    {% if in_common %}<p class="small" style="margin-top:8px; color: var(--accent)">Tenéis {{ in_common }} series en común</p>{% endif %}
+  </div>
+  <div class="row">
+    {% if state == "self" %}
+    <a class="btn btn-ghost btn-sm" href="{% url 'settings' %}">Privacidad: {{ owner.get_visibility_display }}</a>
+    {% else %}
+    {% include "social/_friend_button.html" with other=owner %}
+    {% endif %}
+  </div>
+</div>
+
+{% if not can_view %}
+<div class="card empty rise">
+  <div class="kanji">秘</div>
+  <h2>Colección privada</h2>
+  <p>{% if owner.visibility == "friends" %}{{ owner.name }} solo enseña su estantería a sus amigos.{% if state == "none" %} Envíale una solicitud.{% elif state == "sent" %} Tu solicitud está pendiente.{% endif %}{% else %}{{ owner.name }} prefiere no enseñar su colección.{% endif %}</p>
+</div>
+{% elif not total_count %}
+<div class="card empty rise"><div class="kanji">空</div><h2>Estantería vacía</h2><p>{{ owner.name }} todavía no ha añadido ninguna serie.</p></div>
+{% else %}
+{% include "collection/_stats_panel.html" %}
+<section style="margin-top:36px">
+  <div class="section-title"><h2>Colección</h2></div>
+  {% include "collection/_collection_browser.html" %}
+</section>
+{% endif %}
+{% endblock %}

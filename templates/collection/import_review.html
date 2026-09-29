@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Revisar importación{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Paso 2 de 2</span>
+    <h1>Revisa antes de guardar</h1>
+    <p class="muted" style="margin-top:10px">{{ rows|length }} series encontradas{% if warning_count %} · <b style="color:var(--amber)">{{ warning_count }} para revisar</b> (resaltadas){% endif %}. Puedes corregir qué tomos tienes y cuáles has leído.</p>
+  </div>
+</div>
+{% if has_errors %}<div class="card card-pad" style="margin-bottom:16px; border-color: var(--accent)"><p class="error">Hay tomos que no entiendo. Corrige las filas marcadas en rojo.</p></div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr><th></th><th>Manga</th><th>Editorial</th><th>Estado</th><th class="n">Total</th><th>Tomos que tengo</th><th>Leídos</th><th class="n">€/V</th><th>Notas</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="import-row{% if r.warnings %} has-warning{% endif %}">
+          <td><input type="checkbox" name="include-{{ r.i }}" value="1" {% if r.include is not False %}checked{% endif %} aria-label="Importar {{ r.title }}"></td>
+          <td class="wrap-cell"><b>{{ r.title }}</b>{% if r.language != "es" %} <span class="faint small">{{ r.language_label }}</span>{% endif %}<div class="small faint">{{ r.author }}</div></td>
+          <td class="muted">{{ r.publisher|default:"—" }}</td>
+          <td><select name="status-{{ r.i }}" aria-label="Estado">{% for value, label in statuses %}<option value="{{ value }}" {% if r.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+          <td class="n">{{ r.total|default:"—" }}</td>
+          <td><input type="text" name="owned-{{ r.i }}" value="{{ r.owned_spec }}" aria-label="Tomos que tengo"{% if r.error %} style="border-color: var(--accent)"{% endif %}>{% if r.error %}<div class="error small">{{ r.error }}</div>{% endif %}</td>
+          <td><input type="text" name="read-{{ r.i }}" value="{{ r.read_spec }}" aria-label="Leídos"></td>
+          <td class="n">{{ r.price }}</td>
+          <td class="wrap-cell">
+            {% if r.comment %}<span class="small muted">«{{ r.comment }}»</span>{% endif %}
+            {% if r.warnings %}<ul class="warn-list">{% for w in r.warnings %}<li>⚠ {{ w }}</li>{% endfor %}</ul>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="row" style="margin-top:22px; position:sticky; bottom:16px">
+    <button class="btn btn-accent btn-lg" type="submit" style="box-shadow: var(--shadow-lg)">Importar series marcadas</button>
+    <button class="btn btn-ghost btn-lg" type="submit" form="cancel-import" style="background: var(--surface)">Cancelar</button>
+  </div>
+</form>
+<form id="cancel-import" method="post" action="{% url 'import_cancel' %}">{% csrf_token %}</form>
+{% endblock %}
