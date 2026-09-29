@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}{{ series.title }}{% endblock %}
+{% block content %}
+<p style="margin-bottom:18px"><a class="small muted" href="{% url 'catalog' %}">← Catálogo</a></p>
+
+<section class="series-hero">
+  <div class="cover-wrap rise">{% include "collection/_cover.html" with large=True %}</div>
+  <div class="rest rise" style="--i:1">
+    <div class="row" style="gap:8px">
+      {% if series.demographic %}<span class="pill">{{ series.demographic }}</span>{% endif %}
+      {% if series.language != "es" %}<span class="pill">{{ series.get_language_display }}</span>{% endif %}
+    </div>
+    <h1>{{ series.title }}</h1>
+    <div class="meta-line">
+      <span>{{ series.author|default:"Mangaka desconocido" }}</span>
+      <span>{{ series.publisher.name|default:"Sin editorial" }}</span>
+      <span>{{ volumes|length }} tomo{{ volumes|length|pluralize }} publicado{{ volumes|length|pluralize }}</span>
+      {% if price_from %}<span>desde {{ price_from|euro }}</span>{% endif %}
+    </div>
+    <div class="row" style="margin-top:26px">
+      {% if mine %}
+      <a class="btn" href="{% url 'series_detail' mine.pk %}">✓ Ver en mi colección</a>
+      {% else %}
+      <a class="btn btn-accent btn-lg" href="{% url 'series_add' %}?series={{ series.pk }}">Añadir a mi colección</a>
+      {% endif %}
+      {% if shop_url %}<a class="btn btn-ghost{% if not mine %} btn-lg{% endif %}" href="{{ shop_url }}" target="_blank" rel="noopener">Ver en {{ series.publisher.name }} ↗</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card card-pad rise" style="--i:2">
+  <div class="section-title"><h2>Tomos publicados</h2><span class="small faint">Pulsa una portada para ir a la tienda</span></div>
+  <div class="vol-grid catalog-grid">
+    {% for v in volumes %}
+    <a class="vol-cell" href="{{ v.shop_url|default:'#' }}" target="_blank" rel="noopener" title="{{ v.title }}{% if v.price %} · {{ v.price|euro }}{% endif %}">
+      <span class="vol owned{% if v.cover_url %} has-cover{% endif %}" style="--h: {{ series.hue }}">
+        {% if v.cover_url %}<img class="vol-cover" src="{{ v.cover_url|thumb:220 }}" alt="Tomo {{ v.number }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+        <span class="no">{{ v.number }}</span>
+      </span>
+      {% if v.price %}<span class="vol-price">{{ v.price|euro }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  {% if variants %}
+  <div class="buy-list">
+    <span class="label">Ediciones especiales:</span>
+    {% for v in variants %}<a class="chip" href="{{ v.shop_url }}" target="_blank" rel="noopener">Tomo {{ v.number }} · {{ v.variant }} ↗</a>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

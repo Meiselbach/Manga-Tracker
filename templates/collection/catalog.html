@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load manga humanize %}
+{% block title %}Catálogo{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">{{ total|intcomma }} series publicadas en España</span>
+    <h1>Catálogo</h1>
+  </div>
+</div>
+
+<form class="toolbar" method="get"
+      hx-get="{% url 'catalog' %}" hx-target="#catalog-results" hx-select="#catalog-results" hx-swap="outerHTML"
+      hx-push-url="true" hx-trigger="change, input from:#cq delay:300ms">
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="cq" type="search" name="q" value="{{ filters.q }}" placeholder="Busca una serie o un mangaka…" autocomplete="off" aria-label="Buscar en el catálogo">
+  </div>
+  <select name="publisher" aria-label="Editorial">
+    <option value="">Todas las editoriales</option>
+    {% for p in publishers %}<option value="{{ p.pk }}" {% if filters.publisher == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select>
+  <select name="sort" aria-label="Ordenar">
+    <option value="recent" {% if filters.sort == "recent" %}selected{% endif %}>Últimas novedades</option>
+    <option value="title" {% if filters.sort == "title" %}selected{% endif %}>Título</option>
+  </select>
+</form>
+
+<div id="catalog-results">
+  {% if page.object_list %}
+  <div class="shelf">
+    {% for series in page.object_list %}
+    <a class="s-card rise" style="--i: {{ forloop.counter0 }}" href="{% url 'catalog_series' series.pk %}">
+      <div style="position:relative">
+        {% include "collection/_cover.html" %}
+        {% if series.pk in mine %}<span class="owned-flag" title="Ya está en tu colección">✓ Tuya</span>{% endif %}
+      </div>
+      <div class="meta">
+        <div class="title">{{ series.title }}</div>
+        <div class="sub">{{ series.publisher.name }} · {{ series.volume_count }} tomo{{ series.volume_count|pluralize }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="Páginas">
+    {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?{% if filters.q %}q={{ filters.q|urlencode }}&{% endif %}publisher={{ filters.publisher }}&sort={{ filters.sort }}&page={{ page.previous_page_number }}">← Anterior</a>{% endif %}
+    <span class="small muted">Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn-ghost btn-sm" href="?{% if filters.q %}q={{ filters.q|urlencode }}&{% endif %}publisher={{ filters.publisher }}&sort={{ filters.sort }}&page={{ page.next_page_number }}">Siguiente →</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="card empty"><div class="kanji">空</div><h2>Nada por aquí</h2><p>No hay ninguna serie con ese nombre en el catálogo. Puedes añadirla a mano.</p><a class="btn btn-accent" href="{% url 'series_add' %}">Añadir serie a mano</a></div>
+  {% endif %}
+</div>
+<p class="small faint" style="margin-top:40px">Portadas, títulos y precios proceden de las tiendas oficiales de cada editorial y son propiedad de sus titulares. Cada ficha enlaza a su tienda.</p>
+{% endblock %}

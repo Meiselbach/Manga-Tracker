@@ -33,6 +33,7 @@
       <nav class="nav" aria-label="Principal">
         <a href="{% url 'dashboard' %}" {% if path == '/panel/' %}aria-current="page"{% endif %}>Panel</a>
         <a href="{% url 'collection' %}" {% if '/coleccion/' in path or '/serie/' in path %}aria-current="page"{% endif %}>Colección</a>
+        <a href="{% url 'catalog' %}" {% if '/catalogo/' in path %}aria-current="page"{% endif %}>Catálogo</a>
         <a href="{% url 'friends' %}" {% if '/amigos/' in path or '/u/' in path %}aria-current="page"{% endif %}>Amigos{% if pending_request_count %}<span class="badge">{{ pending_request_count }}</span>{% endif %}</a>
       </nav>
       {% endif %}
@@ -82,6 +83,8 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Panel</a>
     <a href="{% url 'collection' %}" {% if '/coleccion/' in path and path != '/coleccion/nueva/' or '/serie/' in path %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h3v16H4zM9 4h3v16H9zM14.5 4.6l2.9-.8 4 15.4-2.9.8z"/></svg>Colección</a>
+    <a href="{% url 'catalog' %}" {% if '/catalogo/' in path %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Catálogo</a>
     <a class="tab-add" href="{% url 'series_add' %}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Añadir</a>
     <a href="{% url 'friends' %}" {% if '/amigos/' in path or '/u/' in path %}aria-current="page"{% endif %}>

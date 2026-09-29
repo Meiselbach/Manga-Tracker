@@ -122,7 +122,9 @@ def profile_series(request, username, pk):
     if not can_view_collection(request.user, owner):
         return redirect("profile", username=username)
     entry = get_object_or_404(
-        UserSeries.objects.select_related("series", "series__publisher").prefetch_related("volumes"),
+        UserSeries.objects.select_related("series", "series__publisher").prefetch_related(
+            "volumes", "series__catalog_volumes"
+        ),
         pk=pk,
         user=owner,
     )

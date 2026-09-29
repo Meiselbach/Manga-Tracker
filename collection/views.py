@@ -2,7 +2,9 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Count, Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -199,6 +201,9 @@ def series_add(request):
         initial = {"price_per_volume": Decimal("8.50"), "status": UserSeries.Status.IN_PROGRESS}
         if prefill:
             initial.update(_series_initial(prefill))
+            prices = sorted(v.price for v in prefill.catalog_volumes.all() if v.price)
+            if prices:
+                initial["price_per_volume"] = prices[len(prices) // 2]
             if prefill.total_volumes:
                 initial["owned"] = "1" if prefill.total_volumes == 1 else f"1-{prefill.total_volumes}"
         form = SeriesEntryForm(initial=initial)
@@ -257,21 +262,34 @@ def series_delete(request, pk):
 # --- series detail & volumes ----------------------------------------------------------------
 
 
-def volume_tiles(entry, volumes):
+def catalog_by_number(series):
+    """Publisher catalogue volumes of a series, one per number (regular edition preferred)."""
+    result = {}
+    for cv in series.catalog_volumes.all():
+        if cv.number not in result or (result[cv.number].variant and not cv.variant):
+            result[cv.number] = cv
+    return result
+
+
+def volume_tiles(entry, volumes, catalog):
     by_number = {v.number: v for v in volumes}
     total = entry.series.total_volumes or 0
     highest = max(by_number, default=0)
     # Unknown totals get one extra empty tile so the next volume can be marked.
     upto = max(total, highest + (0 if total else 1), 1)
-    return [(n, by_number.get(n)) for n in range(1, upto + 1)]
+    return [(n, by_number.get(n), catalog.get(n)) for n in range(1, upto + 1)]
 
 
 def series_context(entry, *, readonly=False, show_prices=True, show_notes=True):
+    catalog = catalog_by_number(entry.series)
+    summary = summarize(entry)
     return {
         "entry": entry,
         "series": entry.series,
-        "summary": summarize(entry),
-        "tiles": volume_tiles(entry, list(entry.volumes.all())),
+        "summary": summary,
+        "tiles": volume_tiles(entry, list(entry.volumes.all()), catalog),
+        "missing_to_buy": [(n, catalog.get(n)) for n in summary.missing_numbers] if entry.is_wanted else [],
+        "shop_url": entry.series.shop_url or (entry.series.publisher.website if entry.series.publisher else ""),
         "readonly": readonly,
         "show_prices": show_prices,
         "show_notes": show_notes,
@@ -280,7 +298,9 @@ def series_context(entry, *, readonly=False, show_prices=True, show_notes=True):
 
 def _get_entry(request, pk):
     return get_object_or_404(
-        UserSeries.objects.select_related("series", "series__publisher").prefetch_related("volumes"),
+        UserSeries.objects.select_related("series", "series__publisher").prefetch_related(
+            "volumes", "series__catalog_volumes"
+        ),
         pk=pk,
         user=request.user,
     )
@@ -296,8 +316,10 @@ def series_detail(request, pk):
 def _tile_response(request, pk, number, *, close_modal=False):
     """Re-render the touched tile and, out-of-band, the series header numbers."""
     ctx = series_context(_get_entry(request, pk))
-    vol = next((v for v in ctx["entry"].volumes.all() if v.number == number), None)
-    html = render_to_string("collection/series_detail.html#tile", {**ctx, "n": number, "vol": vol}, request=request)
+    _, vol, cat = next((t for t in ctx["tiles"] if t[0] == number), (number, None, None))
+    html = render_to_string(
+        "collection/series_detail.html#tile", {**ctx, "n": number, "vol": vol, "cat": cat}, request=request
+    )
     html += render_to_string("collection/series_detail.html#series_numbers", {**ctx, "oob": True}, request=request)
     html += render_to_string("collection/series_detail.html#volume_notes", {**ctx, "oob": True}, request=request)
     response = HttpResponse(html)
@@ -335,7 +357,11 @@ def volume_edit(request, pk, number):
             return _tile_response(request, pk, number, close_modal=True)
     else:
         form = VolumeForm(instance=vol)
-    return render(request, "collection/volume_form.html", {"form": form, "entry": entry, "number": number})
+    return render(
+        request,
+        "collection/volume_form.html",
+        {"form": form, "entry": entry, "number": number, "cat": catalog_by_number(entry.series).get(number)},
+    )
 
 
 @login_required
@@ -452,3 +478,59 @@ def import_review(request):
 def import_cancel(request):
     request.session.pop(SESSION_KEY, None)
     return redirect("import_upload")
+
+
+# --- publisher catalogue ------------------------------------------------------------------------
+
+CATALOG_PAGE = 60
+
+
+@login_required
+def catalog(request):
+    q = request.GET.get("q", "").strip()
+    publisher = request.GET.get("publisher", "")
+    sort = request.GET.get("sort", "recent")
+    series = (
+        Series.objects.filter(catalog_volumes__isnull=False)
+        .select_related("publisher")
+        .annotate(volume_count=Count("catalog_volumes__number", distinct=True), latest=Max("catalog_volumes__release_date"))
+    )
+    if q:
+        series = series.filter(Q(title__icontains=q) | Q(author__icontains=q))
+    if publisher:
+        series = series.filter(publisher_id=publisher)
+    series = series.order_by("-latest", "title") if sort == "recent" else series.order_by("title")
+    page = Paginator(series, CATALOG_PAGE).get_page(request.GET.get("page"))
+    mine = dict(UserSeries.objects.filter(user=request.user).values_list("series_id", "pk"))
+    return render(
+        request,
+        "collection/catalog.html",
+        {
+            "page": page,
+            "mine": mine,
+            "filters": {"q": q, "publisher": publisher, "sort": sort},
+            "publishers": Publisher.objects.filter(series__catalog_volumes__isnull=False).distinct(),
+            "total": Series.objects.filter(catalog_volumes__isnull=False).distinct().count(),
+        },
+    )
+
+
+@login_required
+def catalog_series(request, pk):
+    series = get_object_or_404(Series.objects.select_related("publisher"), pk=pk)
+    mine = UserSeries.objects.filter(user=request.user, series=series).first()
+    volumes = sorted(catalog_by_number(series).values(), key=lambda v: v.number)
+    variants = series.catalog_volumes.exclude(variant="")
+    prices = [v.price for v in volumes if v.price]
+    return render(
+        request,
+        "collection/catalog_series.html",
+        {
+            "series": series,
+            "mine": mine,
+            "volumes": volumes,
+            "variants": variants,
+            "price_from": min(prices) if prices else None,
+            "shop_url": series.shop_url or (series.publisher.website if series.publisher else ""),
+        },
+    )

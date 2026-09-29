@@ -5,11 +5,12 @@
 {% partialdef tile %}
 <div class="vol-cell" id="vol-{{ n }}">
   <button type="button"
-          class="vol{% if vol.owned %} owned{% endif %}{% if vol.read %} read{% endif %}{% if not vol.owned and entry.is_wanted and series.total_volumes and n <= series.total_volumes %} missing{% endif %}"
+          class="vol{% if vol.owned %} owned{% endif %}{% if vol.read %} read{% endif %}{% if cat.cover_url %} has-cover{% endif %}{% if not vol.owned and entry.is_wanted and series.total_volumes and n <= series.total_volumes %} missing{% endif %}"
           style="--h: {{ series.hue }}"
           {% if readonly %}disabled{% else %}hx-post="{% url 'volume_cycle' entry.pk n %}" hx-target="#vol-{{ n }}" hx-swap="outerHTML"{% endif %}
           aria-label="Tomo {{ n }}{% if vol.owned %}, lo tengo{% endif %}{% if vol.read %}, leído{% endif %}"
           title="{% if vol.comment and show_notes %}{{ vol.comment|truncatechars:80 }}{% else %}Tomo {{ n }}{% endif %}">
+    {% if cat.cover_url %}<img class="vol-cover" src="{{ cat.cover_url|thumb:220 }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
     <span class="no">{{ n }}</span>
     {% if vol.comment and show_notes %}<span class="note-dot"></span>{% endif %}
     <span class="read-mark">✓ LEÍDO</span>
@@ -106,6 +107,7 @@
         <a class="btn btn-accent" href="{% url 'series_add' %}?series={{ series.pk }}">Añadir a mi colección</a>
         {% endif %}
       {% else %}
+      {% if shop_url %}<a class="btn btn-accent" href="{{ shop_url }}" target="_blank" rel="noopener">Ver en {{ series.publisher.name }} ↗</a>{% endif %}
       <a class="btn btn-ghost" href="{% url 'series_edit' entry.pk %}">Editar serie</a>
       <form method="post" action="{% url 'series_delete' entry.pk %}" data-confirm="¿Quitar «{{ series.title }}» de tu colección? Se perderán sus comentarios.">
         {% csrf_token %}<button class="btn btn-danger" type="submit">Quitar</button>
@@ -122,7 +124,7 @@
     {% if not readonly %}<span class="small faint">Toca un tomo: <b>lo tengo</b> → <b>leído</b> → quitar. El lápiz abre su comentario.</span>{% endif %}
   </div>
   <div class="vol-grid" id="vol-grid">
-    {% for n, vol in tiles %}{% partial tile %}{% endfor %}
+    {% for n, vol, cat in tiles %}{% partial tile %}{% endfor %}
   </div>
   <div class="vol-legend">
     <span><i style="background: linear-gradient(165deg, hsl({{ series.hue }} 38% 40%), hsl({{ series.hue }} 44% 22%))"></i>Lo tengo</span>
@@ -131,6 +133,15 @@
     <span><i style="border:1.5px dashed var(--line-strong)"></i>Sin marcar</span>
     {% if show_notes %}<span><i style="background: var(--amber); width:8px; height:8px; border-radius:99px"></i>Tiene comentario</span>{% endif %}
   </div>
+
+  {% if missing_to_buy and not readonly %}
+  <div class="buy-list">
+    <span class="label">Te falta{{ missing_to_buy|length|pluralize:"n" }}:</span>
+    {% for n, cat in missing_to_buy %}
+      {% if cat.shop_url %}<a class="chip" href="{{ cat.shop_url }}" target="_blank" rel="noopener" title="{{ cat.title }}{% if cat.price %} · {{ cat.price|euro }}{% endif %}">Tomo {{ n }}{% if cat.price and show_prices %} <span class="n">{{ cat.price|euro }}</span>{% endif %} ↗</a>{% else %}<span class="chip" style="cursor:default">Tomo {{ n }}</span>{% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
 
   {% if not readonly %}
   <form method="post" action="{% url 'series_bulk' entry.pk %}" class="row" style="margin-top:26px; padding-top:20px; border-top:1px solid var(--line)">

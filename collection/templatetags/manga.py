@@ -37,3 +37,13 @@ def get_item(mapping, key):
 @register.filter
 def status_bg(value):
     return STATUS_CLASS.get(value, "").replace("st-", "bg-")
+
+
+@register.filter
+def thumb(url, width=400):
+    """Ask image CDNs that support it (Shopify) for a smaller rendition."""
+    if not url:
+        return ""
+    if "cdn.shopify.com" in url or "/cdn/shop/" in url:
+        return f"{url}{'&' if '?' in url else '?'}width={width}"
+    return url

@@ -18,6 +18,7 @@ class Language(models.TextChoices):
 
 class Publisher(models.Model):
     name = models.CharField("editorial", max_length=80)
+    website = models.URLField("web / tienda", blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -37,13 +38,19 @@ class Series(models.Model):
     total_volumes = models.PositiveSmallIntegerField(
         "tomos totales", null=True, blank=True, help_text="Déjalo vacío si no lo sabes."
     )
-    cover_url = models.URLField("URL de portada", blank=True)
+    cover_url = models.URLField("URL de portada", max_length=500, blank=True)
+    shop_url = models.URLField("tienda de la editorial", max_length=500, blank=True)
+    original_title = models.CharField("título original", max_length=200, blank=True)
+    demographic = models.CharField("demografía", max_length=20, blank=True)
+    # Where the catalogue data came from (e.g. "milkyway"); empty for series created by users.
+    source = models.CharField(max_length=30, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name_plural = "series"
         ordering = ["title"]
+        indexes = [models.Index(fields=["source"])]
 
     def __str__(self):
         return f"{self.title} ({self.publisher or 'sin editorial'})"
@@ -110,3 +117,27 @@ class Volume(models.Model):
     @property
     def is_blank(self):
         return not (self.owned or self.read or self.comment or self.price_paid is not None or self.acquired_on)
+
+
+class CatalogVolume(models.Model):
+    """A physical volume as published in Spain, imported from a publisher's catalogue."""
+
+    series = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="catalog_volumes")
+    number = models.PositiveSmallIntegerField("tomo")
+    variant = models.CharField("variante", max_length=80, blank=True, help_text="Edición especial, limitada…")
+    title = models.CharField("título en la tienda", max_length=250)
+    isbn = models.CharField("ISBN", max_length=13, blank=True, db_index=True)
+    price = models.DecimalField("PVP (€)", max_digits=7, decimal_places=2, null=True, blank=True)
+    cover_url = models.URLField("portada", max_length=500, blank=True)
+    shop_url = models.URLField("enlace a la tienda", max_length=500, blank=True)
+    release_date = models.DateField("fecha de salida", null=True, blank=True)
+    source = models.CharField(max_length=30)
+    source_id = models.CharField(max_length=120)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["series", "number", "variant"]
+        constraints = [models.UniqueConstraint(fields=["source", "source_id"], name="unique_catalog_source_item")]
+
+    def __str__(self):
+        return self.title
