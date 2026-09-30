@@ -55,7 +55,9 @@ class ECC(Source):
         for n, p in enumerate(products, 1):
             if cached := known.get(p.source_id):
                 p.isbn = cached.isbn
-                p.cover_url = p.cover_url or cached.cover_url
+                # Keep a sharper cover found elsewhere (fill_covers) instead of ECC's small image.
+                if cached.cover_url.startswith("https://www.normacomics.com/") or not p.cover_url:
+                    p.cover_url = cached.cover_url
                 continue
             try:
                 page = http.get(p.shop_url)

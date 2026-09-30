@@ -26,9 +26,21 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--limit", type=int)
+        parser.add_argument(
+            "--replace",
+            metavar="FUENTE",
+            help="Sustituye también las portadas de esta fuente (p. ej. ecc, cuyas imágenes son pequeñas)",
+        )
 
-    def handle(self, limit=None, **options):
+    def handle(self, limit=None, replace=None, **options):
         missing = CatalogVolume.objects.filter(cover_url="").exclude(isbn="").select_related("series")
+        if replace:
+            missing = (
+                CatalogVolume.objects.filter(source=replace)
+                .exclude(isbn="")
+                .exclude(cover_url__startswith="https://www.normacomics.com/")
+                .select_related("series")
+            )
         if limit:
             missing = missing[:limit]
         http = Http(delay=10.0, retries=1)
@@ -46,9 +58,11 @@ class Command(BaseCommand):
                 continue
             if len(data) < 2000:  # placeholder or empty response
                 continue
+            old = vol.cover_url
             vol.cover_url = url
             vol.save(update_fields=["cover_url"])
-            Series.objects.filter(pk=vol.series_id, cover_url="").update(cover_url=url)
+            # The series cover follows if it was empty or was this volume's old (worse) image.
+            Series.objects.filter(pk=vol.series_id, cover_url__in=["", old]).update(cover_url=url)
             found += 1
             if n % 20 == 0:
                 self.stdout.write(f"  {n}/{len(volumes)} revisados, {found} portadas")
