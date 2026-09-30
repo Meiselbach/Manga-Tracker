@@ -7,7 +7,7 @@ import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from .base import Http, Product, Source, split_title, tidy_title
+from .base import Http, Product, Source, isbn13, split_title, tidy_title
 
 log = logging.getLogger(__name__)
 
@@ -44,7 +44,35 @@ class ECC(Source):
                     products += self.parse_series(url, page)
             except Exception as exc:
                 log.warning("ECC: no puedo leer %s (%s)", url, exc)
-        return products[:limit] if limit else products
+        products = products[:limit] if limit else products
+        self.add_details(http, products)
+        return products
+
+    def add_details(self, http: Http, products: list[Product]) -> None:
+        """The ISBN (and sometimes a bigger cover) is only on each volume's page. Volumes imported
+        before with an ISBN reuse it instead of fetching the page again."""
+        known = self.known_volumes()
+        for n, p in enumerate(products, 1):
+            if cached := known.get(p.source_id):
+                p.isbn = cached.isbn
+                p.cover_url = p.cover_url or cached.cover_url
+                continue
+            try:
+                page = http.get(p.shop_url)
+            except Exception as exc:
+                log.warning("ECC: no puedo leer %s (%s)", p.shop_url, exc)
+                continue
+            text = html.unescape(re.sub(r"<[^>]+>", " ", page))
+            if m := re.search(r"ISBN:?\s*([0-9Xx][0-9Xx\-\s]{12,20})", text):
+                p.isbn = isbn13(m.group(1))
+            product_id = p.source_id.rsplit("-", 1)[-1]
+            images = re.findall(rf"(content/productos/{product_id}/[^\"'\s>]+\.(?:jpe?g|png|gif|webp))", page, re.I)
+            if images:
+                # Prefer the largest rendition the page offers (…_WEB_156 over …_WEB_76).
+                best = max(images, key=lambda u: int(m.group(1)) if (m := re.search(r"_(\d+)\.\w+$", u)) else 999)
+                p.cover_url = f"{self.website}/{best}"
+            if n % 100 == 0:
+                log.info("ECC: %s/%s fichas", n, len(products))
 
     def parse_series(self, url: str, raw: str) -> list[Product]:
         products = []
