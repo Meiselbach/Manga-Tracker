@@ -535,3 +535,37 @@ def catalog_series(request, pk):
             "shop_url": series.shop_url or (series.publisher.website if series.publisher else ""),
         },
     )
+
+
+@login_required
+def series_link(request, pk):
+    """Point one of the user's series at the matching catalogue series (when auto-matching failed)."""
+    entry = _get_entry(request, pk)
+    if request.method == "POST":
+        target = get_object_or_404(Series, pk=request.POST.get("target"), catalog_volumes__isnull=False)
+        if UserSeries.objects.filter(user=request.user, series=target).exclude(pk=entry.pk).exists():
+            messages.error(request, "Ya tienes esa serie del catálogo en tu colección.")
+            return redirect("series_link", pk=pk)
+        old = entry.series
+        entry.series = target
+        entry.save(update_fields=["series", "updated_at"])
+        if target.total_volumes and old.total_volumes and old.total_volumes > target.total_volumes:
+            target.total_volumes = old.total_volumes
+            target.save(update_fields=["total_volumes"])
+        # Drop the old series if it was a private leftover nobody else uses.
+        if not old.user_entries.exists() and not old.catalog_volumes.exists():
+            old.delete()
+        messages.success(request, f"«{entry.series.title}» vinculada con el catálogo.")
+        return redirect("series_detail", pk=pk)
+
+    q = request.GET.get("q", entry.series.title).strip()
+    results = Series.objects.none()
+    if len(q) >= 2:
+        results = (
+            Series.objects.filter(catalog_volumes__isnull=False)
+            .filter(Q(title__icontains=q) | Q(original_title__icontains=q) | Q(author__icontains=q))
+            .exclude(pk=entry.series_id)
+            .select_related("publisher")
+            .distinct()[:24]
+        )
+    return render(request, "collection/series_link.html", {"entry": entry, "q": q, "results": results})

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}No encontrado{% endblock %}
+{% block content %}
+<div class="card empty rise" style="margin-top:40px">
+  <div class="kanji">迷</div>
+  <h2>Esta página se ha perdido</h2>
+  <p>Puede que el enlace esté mal o que la serie ya no exista.</p>
+  <div class="row" style="justify-content:center"><a class="btn btn-accent" href="{% url 'home' %}">Ir al inicio</a><a class="btn btn-ghost" href="{% url 'catalog' %}">Ver el catálogo</a></div>
+</div>
+{% endblock %}

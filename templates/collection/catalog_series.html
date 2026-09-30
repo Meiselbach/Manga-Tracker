@@ -49,4 +49,5 @@
   </div>
   {% endif %}
 </section>
+<p style="margin-top:14px"><a class="report-link" href="{% url 'feedback' %}?tipo=wrong_data&sobre={{ series.title|urlencode }}&url={{ request.path|urlencode }}">¿Algún dato incorrecto? Avísanos</a></p>
 {% endblock %}

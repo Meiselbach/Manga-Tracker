@@ -877,3 +877,28 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 .vol-price { font-size: 12px; color: var(--ink-3); text-align: center; font-variant-numeric: tabular-nums; }
 .vol-year { display: block; margin-top: 11px; text-align: center; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .vol-cell:has(.vol.read) .vol-year { margin-top: 14px; }
+
+/* --- Accounts, legal, footer ------------------------------------------------------------ */
+.social-btn { width: 100%; background: var(--surface); }
+.social-btn svg { width: 20px; height: 20px; }
+.or-sep { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 12.5px; }
+.or-sep::before, .or-sep::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.notice { padding: 14px 16px; border-radius: 12px; background: var(--amber-soft); color: var(--ink); margin-bottom: 20px; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 860px) { .choices { grid-template-columns: 1fr; } }
+.choice { display: grid; gap: 12px; align-content: start; padding: 24px; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+.choice:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+.choice .btn { justify-self: start; margin-top: 6px; }
+.kanji-sm { font-family: var(--font-kanji); font-weight: 800; font-size: 34px; color: var(--accent); line-height: 1; }
+.prose { margin-top: 18px; line-height: 1.7; }
+.prose h2 { font-size: 19px; margin: 28px 0 10px; }
+.prose p, .prose ul { margin: 0 0 12px; color: var(--ink-2); }
+.prose ul { padding-left: 20px; }
+.beta-tag { margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: 700 10px var(--font-body); letter-spacing: .08em; text-transform: uppercase; vertical-align: 3px; }
+.site-footer { position: relative; z-index: 1; border-top: 1px solid var(--line); padding: 22px 0 30px; color: var(--ink-3); font-size: 13px; }
+.site-footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.site-footer a { color: var(--ink-2); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); }
+@media (max-width: 720px) { .site-footer { padding-bottom: 110px; } }
+.report-link { font-size: 12.5px; color: var(--ink-3); }

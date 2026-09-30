@@ -1,0 +1,16 @@
+{% extends "pages/_legal.html" %}
+{% block legal %}
+<p>{{ SITE_NAME }} solo usa lo estrictamente necesario para funcionar, por eso no te mostramos un aviso de cookies.</p>
+<div class="table-wrap" style="margin:16px 0">
+<table class="data">
+  <thead><tr><th>Nombre</th><th>Para qué</th><th>Duración</th></tr></thead>
+  <tbody>
+    <tr><td>sessionid</td><td>Mantener tu sesión iniciada</td><td>2 semanas</td></tr>
+    <tr><td>csrftoken</td><td>Seguridad de los formularios</td><td>1 año</td></tr>
+    <tr><td>collection_view</td><td>Recordar si ves tu colección en estantería o tabla</td><td>1 año</td></tr>
+    <tr><td>theme (almacenamiento local)</td><td>Recordar el tema claro u oscuro</td><td>Hasta que lo borres</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Si activamos estadísticas de visitas, usamos una herramienta sin cookies que no te identifica. Si entras con Google, Google puede usar sus propias cookies durante el inicio de sesión, según su política.</p>
+{% endblock %}

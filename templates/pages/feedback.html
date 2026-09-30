@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sugerencias{% endblock %}
+{% block content %}
+<div class="auth rise" style="max-width:560px">
+  <div class="card stack">
+    <div><span class="eyebrow">Beta</span><h1 style="margin-top:8px">Cuéntanos</h1>
+    <p class="muted">Una idea, algo que falla o un dato del catálogo que está mal. Lo leemos todo.</p></div>
+    <form method="post" class="stack">{% csrf_token %}
+      {{ form.page_url }}{{ form.website }}
+      {% include "_field.html" with field=form.kind %}
+      {% include "_field.html" with field=form.message %}
+      {% if user.is_authenticated and user.email %}{{ form.email.as_hidden }}{% else %}{% include "_field.html" with field=form.email %}{% endif %}
+      <button class="btn btn-accent btn-lg" style="width:100%" type="submit">Enviar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

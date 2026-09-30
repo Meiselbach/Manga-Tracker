@@ -1,0 +1,23 @@
+{% extends "pages/_legal.html" %}
+{% block legal %}
+<h2>Titular del sitio</h2>
+<p>En cumplimiento de la Ley 34/2002, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE):</p>
+<ul>
+  <li><b>Titular:</b> {{ LEGAL_OWNER }}</li>
+  <li><b>NIF:</b> {{ LEGAL_ID }}</li>
+  <li><b>Domicilio:</b> {{ LEGAL_ADDRESS }}</li>
+  <li><b>Contacto:</b> <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a></li>
+</ul>
+<h2>Objeto</h2>
+<p>{{ SITE_NAME }} es una herramienta gratuita (en fase beta) para que coleccionistas registren su colección de manga, lleven la cuenta de sus tomos y la compartan con sus amigos.</p>
+<h2>Uso del servicio</h2>
+<p>Te comprometes a usar {{ SITE_NAME }} de forma lícita y a no publicar contenido ilegal, ofensivo o que infrinja derechos de terceros. Podemos suspender cuentas que incumplan estas normas. Puedes reportar cualquier contenido desde <a href="{% url 'feedback' %}?tipo=content">este formulario</a>.</p>
+<h2>Catálogo, portadas y marcas</h2>
+<p>Los títulos, portadas, precios y demás datos del catálogo pertenecen a sus editoriales y titulares, y se muestran con fines informativos y enlazando a sus tiendas oficiales. Si eres titular de algún contenido y quieres que lo retiremos o corrijamos, escríbenos a <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a> y lo atenderemos con la mayor brevedad.</p>
+<h2>Enlaces externos</h2>
+<p>Los enlaces a tiendas y editoriales llevan a sitios de terceros sobre los que no tenemos control. Las compras se realizan directamente con ellos.</p>
+<h2>Responsabilidad</h2>
+<p>Hacemos lo posible para que los datos sean correctos, pero no garantizamos que el catálogo esté completo o libre de errores. {{ SITE_NAME }} se ofrece tal cual, sin garantías.</p>
+<h2>Legislación</h2>
+<p>Este aviso se rige por la legislación española.</p>
+{% endblock %}

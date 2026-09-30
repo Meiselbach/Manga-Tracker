@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="narrow legal">
+  <nav class="row" style="margin-bottom:22px">{% for slug, info in pages.items %}<a class="chip{% if info.0 == title %} on{% endif %}" href="{% url 'legal' slug %}">{{ info.0 }}</a>{% endfor %}</nav>
+  <h1>{{ title }}</h1>
+  <p class="small faint">Última actualización: 30 de septiembre de 2026</p>
+  <div class="prose">{% block legal %}{% endblock %}</div>
+</div>
+{% endblock %}

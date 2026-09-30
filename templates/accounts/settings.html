@@ -16,6 +16,10 @@
     {% include "_field.html" with field=form.display_name %}
     {% include "_field.html" with field=form.bio %}
     {% include "_field.html" with field=form.email %}
+    {% if user.email %}
+      {% if user.email_verified %}<p class="small" style="color:var(--read)">✓ Email confirmado</p>
+      {% else %}<p class="small" style="color:var(--amber)">Email sin confirmar · <button class="link-btn small" type="submit" form="resend-verification">Reenviar enlace</button></p>{% endif %}
+    {% endif %}
   </section>
   <section class="card card-pad stack rise" style="--i:1">
     <h2>Privacidad</h2>
@@ -29,4 +33,27 @@
     <div><button class="btn btn-accent" type="submit">Guardar ajustes</button></div>
   </section>
 </form>
+<form id="resend-verification" method="post" action="{% url 'resend_verification' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'settings' %}"></form>
+
+<div class="grid-2 narrow" style="margin-top:20px">
+  <section class="card card-pad stack rise" style="--i:2">
+    <h2>Seguridad</h2>
+    {% if user.has_usable_password %}
+    <p class="muted small">Cambia tu contraseña cuando quieras.</p>
+    <div><a class="btn btn-ghost" href="{% url 'password_change' %}">Cambiar contraseña</a></div>
+    {% else %}
+    <p class="muted small">Entras con Google. Si quieres entrar también con contraseña, crea una con «¿Has olvidado la contraseña?» en la pantalla de entrar.</p>
+    {% endif %}
+  </section>
+  <section class="card card-pad stack rise" style="--i:3">
+    <h2>Tus datos</h2>
+    <p class="muted small">Descarga todo lo que guardamos de ti, o borra tu cuenta.</p>
+    <div class="row">
+      <a class="btn btn-accent" href="{% url 'export_data' 'xlsx' %}">Descargar en Excel</a>
+      <a class="btn btn-ghost" href="{% url 'export_data' 'csv' %}">CSV</a>
+      <a class="btn btn-ghost" href="{% url 'export_data' 'json' %}">Descargar todo (JSON)</a>
+    </div>
+    <div><a class="btn btn-danger" href="{% url 'delete_account' %}">Borrar mi cuenta</a></div>
+  </section>
+</div>
 {% endblock %}

@@ -1,0 +1,9 @@
+Hola {{ user.name }},
+
+Confirma tu email en MangaShelf pulsando este enlace:
+
+{{ link }}
+
+El enlace caduca en 3 días. Si no has creado esta cuenta, ignora este mensaje.
+
+— MangaShelf

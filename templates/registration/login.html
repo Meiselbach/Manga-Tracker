@@ -2,16 +2,20 @@
 {% block title %}Entrar{% endblock %}
 {% block content %}
 <div class="auth rise">
-  <div class="card">
-    <span class="eyebrow">Bienvenido de vuelta</span>
-    <h1 style="margin-top:8px">Entrar</h1>
-    <p class="muted" style="margin-bottom:22px">Tu estantería te está esperando.</p>
+  <div class="card stack">
+    <div>
+      <span class="eyebrow">Bienvenido de vuelta</span>
+      <h1 style="margin-top:8px">Entrar</h1>
+      <p class="muted">Tu estantería te está esperando.</p>
+    </div>
+    {% include "accounts/_social_login.html" %}
     <form method="post" class="stack">
       {% csrf_token %}
-      {% if form.non_field_errors %}<p class="error">Usuario o contraseña incorrectos.</p>{% endif %}
+      {% for error in form.non_field_errors %}<p class="error">{% if locked %}{{ error }}{% else %}Usuario/email o contraseña incorrectos.{% endif %}</p>{% endfor %}
       {% for field in form %}{% include "_field.html" %}{% endfor %}
       <input type="hidden" name="next" value="{{ next }}">
       <button class="btn btn-accent btn-lg" style="width:100%" type="submit">Entrar</button>
+      <p class="small" style="text-align:center"><a href="{% url 'password_reset' %}">¿Has olvidado la contraseña?</a></p>
     </form>
   </div>
   <p class="muted small" style="text-align:center;margin-top:18px">¿No tienes cuenta? <a href="{% url 'signup' %}">Crea una gratis</a></p>

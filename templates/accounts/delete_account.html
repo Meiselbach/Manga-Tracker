@@ -1,0 +1,13 @@
+{% extends "accounts/_auth_page.html" %}
+{% block title %}Borrar cuenta{% endblock %}
+{% block card %}
+<div><span class="eyebrow" style="color:var(--accent)">Zona peligrosa</span><h1 style="margin-top:8px">Borrar mi cuenta</h1>
+<p class="muted">Se borrarán para siempre tu perfil, tu colección, los comentarios de tus tomos y tus amistades. No se puede deshacer.</p>
+<p class="small">Antes, si quieres, <a href="{% url 'export_data' 'json' %}">descarga una copia de tus datos</a>.</p></div>
+<form method="post" class="stack">{% csrf_token %}
+  {% if user.has_usable_password %}{% include "_field.html" with field=form.password %}{% endif %}
+  {% include "_field.html" with field=form.confirm %}
+  <button class="btn btn-danger btn-lg" style="width:100%" type="submit">Borrar mi cuenta para siempre</button>
+</form>
+<p class="small" style="text-align:center"><a href="{% url 'settings' %}">Cancelar</a></p>
+{% endblock %}

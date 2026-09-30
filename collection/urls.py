@@ -11,6 +11,7 @@ urlpatterns = [
     path("serie/<int:pk>/editar/", views.series_edit, name="series_edit"),
     path("serie/<int:pk>/borrar/", views.series_delete, name="series_delete"),
     path("serie/<int:pk>/marcar/", views.series_bulk, name="series_bulk"),
+    path("serie/<int:pk>/vincular/", views.series_link, name="series_link"),
     path("serie/<int:pk>/tomo/<int:number>/ciclo/", views.volume_cycle, name="volume_cycle"),
     path("serie/<int:pk>/tomo/<int:number>/", views.volume_edit, name="volume_edit"),
     path("catalogo/", views.catalog, name="catalog"),

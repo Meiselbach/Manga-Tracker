@@ -24,6 +24,11 @@ INSTALLED_APPS = [
     "accounts",
     "collection",
     "social",
+    "pages",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
 ]
 
 MIDDLEWARE = [
@@ -34,6 +39,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -50,6 +56,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "social.context_processors.pending_requests",
+                "accounts.context_processors.site",
             ],
         },
     },
@@ -102,9 +109,51 @@ warnings.filterwarnings("ignore", message="No directory at", module="whitenoise.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 if not DEBUG:
+    if SECRET_KEY == "dev-insecure-change-me":
+        raise RuntimeError("Define DJANGO_SECRET_KEY en producción.")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "1") == "1"
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+
+# --- Site & email ---------------------------------------------------------------------------
+SITE_NAME = "MangaShelf"
+SITE_URL = os.environ.get("SITE_URL", "http://127.0.0.1:8000").rstrip("/")
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hola@example.com")
+# Legal owner shown in the legal pages; fill these in before publishing.
+LEGAL_OWNER = os.environ.get("LEGAL_OWNER", "[Nombre y apellidos del titular]")
+LEGAL_ID = os.environ.get("LEGAL_ID", "[NIF]")
+LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "[Dirección]")
+
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"MangaShelf <{CONTACT_EMAIL}>")
+if os.environ.get("EMAIL_HOST"):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.environ["EMAIL_HOST"]
+    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "1") == "1"
+else:
+    # Development: emails are printed in the runserver console.
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Cache (used by login rate limiting). Local memory is fine for a single server process.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 15 * 60
+
+# Privacy-friendly analytics (no cookies): set PLAUSIBLE_DOMAIN to enable.
+PLAUSIBLE_DOMAIN = os.environ.get("PLAUSIBLE_DOMAIN", "")
+
+# Error reporting: set SENTRY_DSN to enable.
+if os.environ.get("SENTRY_DSN"):
+    import sentry_sdk
+
+    sentry_sdk.init(dsn=os.environ["SENTRY_DSN"], send_default_pii=False, traces_sample_rate=0.0)
 
 LOGGING = {
     "version": 1,
@@ -112,3 +161,33 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"collection.catalog": {"handlers": ["console"], "level": "INFO"}},
 }
+
+AUTHENTICATION_BACKENDS = [
+    "accounts.backends.UsernameOrEmailBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+
+# --- Social login (django-allauth) ---------------------------------------------------------
+# Our own views handle username/password accounts; allauth is only used for "Continuar con Google".
+# Create the OAuth client in Google Cloud Console and set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.
+# Authorised redirect URI: <SITE_URL>/cuenta/social/google/login/callback/
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "APPS": [
+            {"client_id": GOOGLE_CLIENT_ID, "secret": os.environ.get("GOOGLE_CLIENT_SECRET", ""), "key": ""}
+        ]
+        if GOOGLE_CLIENT_ID
+        else [],
+        "SCOPE": ["profile", "email"],
+        "AUTH_PARAMS": {"prompt": "select_account"},
+    }
+}
+SOCIALACCOUNT_AUTO_SIGNUP = True  # no extra form: username is generated from the Google name
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = True  # Google email matches an existing account → log into it
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
+SOCIALACCOUNT_LOGIN_ON_GET = False  # start the OAuth flow with a POST (CSRF-safe)
+ACCOUNT_LOGIN_METHODS = {"username", "email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
+ACCOUNT_EMAIL_VERIFICATION = "none"  # we verify emails ourselves; Google emails come verified
+ACCOUNT_UNIQUE_EMAIL = True

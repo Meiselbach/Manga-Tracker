@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Bienvenida{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="page-head">
+    <div>
+      <span class="eyebrow">¡Hola, {{ user.name }}!</span>
+      <h1>¿Cómo quieres empezar?</h1>
+      <p class="muted" style="margin-top:10px">Elige una opción. Puedes combinar las tres cuando quieras.</p>
+    </div>
+  </div>
+  {% if user.email and not user.email_verified %}
+  <div class="notice rise">📬 Te hemos enviado un email a <b>{{ user.email }}</b> para confirmar tu cuenta.</div>
+  {% endif %}
+  <div class="choices">
+    <a class="card choice rise" style="--i:1" href="{% url 'import_upload' %}">
+      <span class="kanji-sm">表</span>
+      <h2>Importar mi Excel</h2>
+      <p class="muted">Si ya llevas tu colección en una hoja de cálculo, súbela y la reviso contigo antes de guardar.</p>
+      <span class="btn btn-accent">Importar →</span>
+    </a>
+    <a class="card choice rise" style="--i:2" href="{% url 'catalog' %}">
+      <span class="kanji-sm">棚</span>
+      <h2>Buscar en el catálogo</h2>
+      <p class="muted">Miles de mangas publicados en España, con portadas. Busca tus series y añádelas en un clic.</p>
+      <span class="btn">Explorar →</span>
+    </a>
+    <a class="card choice rise" style="--i:3" href="{% url 'series_add' %}">
+      <span class="kanji-sm">筆</span>
+      <h2>Añadir a mano</h2>
+      <p class="muted">¿Una serie rara o de otro país? Créala tú y marca los tomos que tienes.</p>
+      <span class="btn btn-ghost">Añadir →</span>
+    </a>
+  </div>
+  <p class="small faint" style="margin-top:28px">Consejo: en la ficha de cada serie, toca un tomo para marcarlo como <b>tuyo</b>, otra vez para <b>leído</b>. El lápiz abre su comentario.</p>
+</div>
+{% endblock %}

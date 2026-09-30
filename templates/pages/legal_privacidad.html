@@ -1,0 +1,31 @@
+{% extends "pages/_legal.html" %}
+{% block legal %}
+<p>Esta política explica qué datos tratamos, para qué y qué derechos tienes, conforme al Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD).</p>
+<h2>Responsable</h2>
+<p>{{ LEGAL_OWNER }} ({{ LEGAL_ID }}), {{ LEGAL_ADDRESS }}. Contacto: <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>.</p>
+<h2>Qué datos tratamos</h2>
+<ul>
+  <li><b>Cuenta:</b> nombre de usuario, email, contraseña (cifrada), nombre visible y bio si los rellenas. Si entras con Google: tu nombre y email de Google.</li>
+  <li><b>Tu colección:</b> series, tomos, estados, precios que anotes, comentarios y fechas.</li>
+  <li><b>Relaciones:</b> amistades y solicitudes.</li>
+  <li><b>Comentarios y reportes</b> que nos envíes.</li>
+  <li><b>Datos técnicos:</b> dirección IP y registros del servidor, por seguridad (por ejemplo, para limitar intentos de acceso).</li>
+</ul>
+<h2>Para qué y con qué base legal</h2>
+<ul>
+  <li>Prestarte el servicio (tu cuenta y tu colección): ejecución del contrato que aceptas al registrarte.</li>
+  <li>Enviarte emails necesarios (confirmar tu email, recuperar la contraseña): ejecución del contrato.</li>
+  <li>Seguridad y prevención de abusos: interés legítimo.</li>
+  <li>Estadísticas de uso agregadas y anónimas, sin cookies: interés legítimo.</li>
+</ul>
+<p>No vendemos tus datos ni los usamos para publicidad personalizada.</p>
+<h2>Quién puede ver tus datos</h2>
+<p>Tu colección solo la ven las personas que elijas en Ajustes (pública, solo amigos o privada). Los precios y comentarios de tus tomos son privados salvo que decidas mostrarlos.</p>
+<p>Proveedores que nos ayudan a prestar el servicio (encargados del tratamiento): alojamiento web y base de datos, envío de emails, y Google si usas Continuar con Google. Algunos pueden estar fuera del Espacio Económico Europeo; en ese caso se usan las garantías previstas en el RGPD (cláusulas contractuales tipo o marcos de adecuación).</p>
+<h2>Cuánto tiempo</h2>
+<p>Mientras tengas la cuenta. Si la borras, eliminamos tus datos de inmediato, salvo las copias de seguridad, que se sobrescriben en un máximo de 30 días.</p>
+<h2>Tus derechos</h2>
+<p>Puedes acceder, rectificar, suprimir, oponerte, limitar el tratamiento y portar tus datos. Casi todo lo puedes hacer tú mismo en Ajustes: editar tu perfil, <b>descargar tus datos</b> o <b>borrar tu cuenta</b>. Para cualquier otra petición, escribe a <a href="mailto:{{ CONTACT_EMAIL }}">{{ CONTACT_EMAIL }}</a>. Si crees que no hemos atendido bien tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" target="_blank" rel="noopener">aepd.es</a>).</p>
+<h2>Menores</h2>
+<p>Para registrarte debes tener al menos 14 años. Si tienes menos, necesitas el consentimiento de tus padres o tutores.</p>
+{% endblock %}

@@ -13,13 +13,20 @@ def entry(user):
     return UserSeries.objects.create(user=user, series=series, price_per_volume="10.00")
 
 
-def test_signup_logs_in_and_lands_on_dashboard(client):
+def test_signup_logs_in_and_lands_on_welcome(client, mailoutbox):
     resp = client.post(
         reverse("signup"),
-        {"username": "nami", "email": "", "password1": "un-tomo-mas-2026", "password2": "un-tomo-mas-2026"},
+        {
+            "username": "nami",
+            "email": "nami@example.com",
+            "password1": "un-tomo-mas-2026",
+            "password2": "un-tomo-mas-2026",
+            "accept_terms": "on",
+        },
     )
-    assert resp.status_code == 302 and resp.url == reverse("dashboard")
-    assert client.get(reverse("dashboard")).status_code == 200
+    assert resp.status_code == 302 and resp.url == reverse("welcome")
+    assert client.get(reverse("welcome")).status_code == 200
+    assert len(mailoutbox) == 1 and "/cuenta/verificar/" in mailoutbox[0].body
 
 
 def test_pages_require_login(client):

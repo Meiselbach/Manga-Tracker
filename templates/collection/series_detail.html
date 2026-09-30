@@ -110,6 +110,7 @@
       {% else %}
       {% if shop_url %}<a class="btn btn-accent" href="{{ shop_url }}" target="_blank" rel="noopener">Ver en {{ series.publisher.name }} ↗</a>{% endif %}
       <a class="btn btn-ghost" href="{% url 'series_edit' entry.pk %}">Editar serie</a>
+      {% if not tiles.0.2 and not series.catalog_volumes.exists %}<a class="btn btn-ghost" href="{% url 'series_link' entry.pk %}" title="Enlazar con la serie de la editorial para tener portadas y enlaces">Vincular con el catálogo</a>{% endif %}
       <form method="post" action="{% url 'series_delete' entry.pk %}" data-confirm="¿Quitar «{{ series.title }}» de tu colección? Se perderán sus comentarios.">
         {% csrf_token %}<button class="btn btn-danger" type="submit">Quitar</button>
       </form>
@@ -158,4 +159,5 @@
 </section>
 
 {% if show_notes %}{% partial volume_notes %}{% endif %}
+<p style="margin-top:14px"><a class="report-link" href="{% url 'feedback' %}?tipo=wrong_data&sobre={{ series.title|urlencode }}&url={{ request.path|urlencode }}">¿Algún dato incorrecto? Avísanos</a></p>
 {% endblock %}

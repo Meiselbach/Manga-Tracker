@@ -56,7 +56,11 @@ Público objetivo: coleccionistas en España (luego mundo hispanohablante, luego
 | Catálogo de editoriales con portadas y enlaces de compra | ✅ Milky Way, Kibook, Norma Editorial, Ivrea, ECC |
 | Panini, Planeta Cómic | ❌ Bloqueados (ver [§8.7](#87-editoriales-no-importadas-y-por-qué)) |
 | Añadir tomos por ISBN / escáner de código de barras | ❌ Pendiente ([§13](#13-hoja-de-ruta-qué-falta-y-cómo-hacerlo)) |
-| Login con Google | ❌ Pendiente |
+| Login con Google (django-allauth) | ✅ Hecho; se activa con `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` |
+| Verificación de email, recuperar/cambiar contraseña, límite de intentos de login | ✅ Hecho |
+| Exportar colección (Excel con fórmulas, CSV, JSON) y borrar cuenta (RGPD) | ✅ Hecho |
+| Aviso legal, privacidad y cookies; página 404/500; sugerencias y reportes de datos; vincular serie con catálogo | ✅ Hecho (rellenar datos del titular en variables de entorno) |
+| App instalable (PWA: manifest + iconos) | ✅ Básica |
 | Despliegue en internet | ❌ Pendiente (preparado para ello) |
 | Tests automáticos | ✅ 55 tests, todos pasan |
 
@@ -327,12 +331,26 @@ Preparado para cualquier PaaS (Railway, Render, Fly.io):
 
 Variables de entorno:
 ```
-DJANGO_SECRET_KEY=<cadena larga aleatoria>
+DJANGO_SECRET_KEY=<cadena larga aleatoria>        # obligatoria con DEBUG=0
 DJANGO_DEBUG=0
 DJANGO_ALLOWED_HOSTS=mangashelf.example.com
 DJANGO_CSRF_TRUSTED_ORIGINS=https://mangashelf.example.com
-DATABASE_URL=postgres://...    (Supabase, Railway…)
+DATABASE_URL=postgres://...                       # Supabase, Railway…
+SITE_URL=https://mangashelf.example.com
+CONTACT_EMAIL=hola@tudominio.com
+LEGAL_OWNER="Nombre Apellidos"  LEGAL_ID=<NIF>  LEGAL_ADDRESS="Calle…, Ciudad"   # aviso legal
+EMAIL_HOST=smtp-relay.brevo.com  EMAIL_PORT=587  EMAIL_HOST_USER=…  EMAIL_HOST_PASSWORD=…   # sin esto, los emails salen por consola
+DEFAULT_FROM_EMAIL="MangaShelf <hola@tudominio.com>"
+GOOGLE_CLIENT_ID=…  GOOGLE_CLIENT_SECRET=…        # opcional: botón «Continuar con Google»
+SENTRY_DSN=…                                      # opcional: aviso de errores
+PLAUSIBLE_DOMAIN=mangashelf.example.com           # opcional: estadísticas sin cookies
 ```
+
+**Google**: en Google Cloud Console → APIs y servicios → Credenciales → *ID de cliente de OAuth* (aplicación web). URI de redirección autorizada: `<SITE_URL>/cuenta/social/google/login/callback/`. Pantalla de consentimiento en modo «Producción» con el email de contacto y los enlaces a `/legal/privacidad/`.
+
+**Copias de seguridad**: activa los *backups* diarios del proveedor de Postgres (Supabase/Railway los ofrecen). Las cuentas borradas desaparecen de las copias al rotar (≤30 días, como dice la política de privacidad).
+
+**Nota Django 6.1**: `EMAIL_BACKEND` está marcado como obsoleto a favor de `MAILERS`; funciona hasta Django 7.0. Migrar cuando se actualice.
 Comandos:
 ```bash
 python manage.py collectstatic --noinput
@@ -379,8 +397,8 @@ Escribir a las editoriales pidiendo permiso o un feed. Investigar planetadelibro
 ### 13.5 Alertas de novedades
 Con `CatalogVolume.release_date` ya se sabe qué sale. Crear una vista "Novedades de tus series" y, más adelante, avisos por email (Django `send_mail`) tras cada importación semanal: tomos nuevos cuyo `series` está en la colección del usuario con estado *En proceso* o *Emisión*.
 
-### 13.6 Login con Google
-`django-allauth` (proveedor Google). Mantener usuario/contraseña.
+### 13.6 Más proveedores de login
+Google ya está. Añadir Discord (muy usado por fans del manga) o Apple: `allauth.socialaccount.providers.discord` / `.apple` en `INSTALLED_APPS` y su entrada en `SOCIALACCOUNT_PROVIDERS`, más el botón en `templates/accounts/_social_login.html`.
 
 ### 13.7 Despliegue
 Railway o Render + Postgres (Supabase). Ver [§11](#11-despliegue-a-producción). Dominio propio.

@@ -4,7 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MangaShelf{% endblock %} · MangaShelf</title>
-  <meta name="description" content="Tu colección de manga, organizada tomo a tomo.">
+  <meta name="description" content="{% block description %}Tu colección de manga, organizada tomo a tomo: qué tienes, qué te falta y cuánto cuesta acabar cada serie.{% endblock %}">
+  <meta property="og:site_name" content="MangaShelf">
+  <meta property="og:title" content="{% block og_title %}MangaShelf · Tu colección de manga, tomo a tomo{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Registra tu colección de manga, descubre qué tomos te faltan y compártela con tus amigos.{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ SITE_URL }}{% static 'img/og.png' %}{% endblock %}">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#d23c24">
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
   <script>
     // Apply the saved theme before first paint to avoid a flash.
     (function () {
@@ -21,14 +30,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..800,0..100,0..1;1,9..144,400..800,0..100,0..1&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&text=%E5%AE%8C%E6%A3%9A%E7%A9%BA%E5%8F%8B&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+  <script src="{% static 'vendor/htmx-2.0.4.min.js' %}" defer></script>
+  {% if PLAUSIBLE_DOMAIN %}<script defer data-domain="{{ PLAUSIBLE_DOMAIN }}" src="https://plausible.io/js/script.js"></script>{% endif %}
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% with path=request.path %}
   <header class="topbar">
     <div class="wrap">
-      <a class="brand" href="{% url 'home' %}"><span class="hanko" aria-hidden="true">棚</span>MangaShelf</a>
+      <a class="brand" href="{% url 'home' %}"><span class="hanko" aria-hidden="true">棚</span>MangaShelf<span class="beta-tag">Beta</span></a>
       {% if user.is_authenticated %}
       <nav class="nav" aria-label="Principal">
         <a href="{% url 'dashboard' %}" {% if path == '/panel/' %}aria-current="page"{% endif %}>Panel</a>
@@ -76,6 +86,19 @@
   {% endif %}
 
   {% block main %}<main class="wrap">{% block content %}{% endblock %}</main>{% endblock %}
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© 2026 MangaShelf · Hecho por un coleccionista para coleccionistas</span>
+      <nav>
+        <a href="{% url 'feedback' %}?url={{ request.path|urlencode }}">Sugerencias</a>
+        <a href="{% url 'legal' 'aviso-legal' %}">Aviso legal</a>
+        <a href="{% url 'legal' 'privacidad' %}">Privacidad</a>
+        <a href="{% url 'legal' 'cookies' %}">Cookies</a>
+        <a href="mailto:{{ CONTACT_EMAIL }}">Contacto</a>
+      </nav>
+    </div>
+  </footer>
 
   {% if user.is_authenticated %}
   <nav class="tabbar" aria-label="Principal">

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load manga %}
 {% block title %}{{ owner.name }}{% endblock %}
+{% block og_title %}La estantería de {{ owner.name }} en MangaShelf{% endblock %}
+{% block og_description %}{% if can_view and stats %}{{ stats.volumes_owned }} tomos en {{ stats.series_count }} series.{% else %}Coleccionista de manga en MangaShelf.{% endif %}{% endblock %}
 {% block content %}
 <div class="profile-head rise">
   <span class="avatar lg" style="--h: {{ owner.hue }}">{{ owner.initials }}</span>

@@ -2,13 +2,20 @@
 {% block title %}Crear cuenta{% endblock %}
 {% block content %}
 <div class="auth rise">
-  <div class="card">
-    <span class="eyebrow">Empieza gratis</span>
-    <h1 style="margin-top:8px">Crea tu estantería</h1>
-    <p class="muted" style="margin-bottom:22px">En un minuto puedes tener tu colección importada.</p>
+  <div class="card stack">
+    <div>
+      <span class="eyebrow">Empieza gratis</span>
+      <h1 style="margin-top:8px">Crea tu estantería</h1>
+      <p class="muted">En un minuto puedes tener tu colección importada.</p>
+    </div>
+    {% include "accounts/_social_login.html" %}
     <form method="post" class="stack">
       {% csrf_token %}
-      {% for field in form %}{% include "_field.html" %}{% endfor %}
+      {% for field in form %}{% if field.name != "accept_terms" %}{% include "_field.html" %}{% endif %}{% endfor %}
+      <div class="field">
+        <label class="check">{{ form.accept_terms }} <span>He leído y acepto el <a href="{% url 'legal' 'aviso-legal' %}" target="_blank">aviso legal</a> y la <a href="{% url 'legal' 'privacidad' %}" target="_blank">política de privacidad</a></span></label>
+        {% for error in form.accept_terms.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
       <button class="btn btn-accent btn-lg" style="width:100%" type="submit">Crear cuenta</button>
     </form>
   </div>
