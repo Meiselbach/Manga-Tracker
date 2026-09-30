@@ -21,6 +21,37 @@ def norma_comics_cover(isbn: str) -> str:
     return NORMA_COMICS_IMAGE.format(a=isbn[0], b=isbn[1], isbn=isbn)
 
 
+# Norma Comics serves its red «N» logo (~7.5 KB PNG) instead of a 404 when it doesn't have the book.
+# Real covers are far bigger; the hash check also catches the logo if they ever resize it.
+PLACEHOLDER_HASH = None
+
+
+def is_placeholder(data: bytes) -> bool:
+    global PLACEHOLDER_HASH
+    if len(data) < 20_000:
+        return True
+    try:
+        from PIL import Image  # noqa: F401
+
+        from collection.catalog.base import hash_distance, image_hash
+
+        if PLACEHOLDER_HASH is None:
+            PLACEHOLDER_HASH = image_hash(PLACEHOLDER_PNG) if PLACEHOLDER_PNG else 0
+        return bool(PLACEHOLDER_PNG) and hash_distance(image_hash(data), PLACEHOLDER_HASH) <= 6
+    except Exception:
+        return False
+
+
+def _load_placeholder():
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent / "normacomics_placeholder.png"
+    return path.read_bytes() if path.exists() else b""
+
+
+PLACEHOLDER_PNG = _load_placeholder()
+
+
 class Command(BaseCommand):
     help = "Busca en Norma Comics las portadas que faltan (por ISBN)."
 
@@ -56,7 +87,7 @@ class Command(BaseCommand):
             except Exception as exc:
                 self.stderr.write(f"  {vol.title}: {exc}")
                 continue
-            if len(data) < 2000:  # placeholder or empty response
+            if is_placeholder(data):  # Norma Comics answers 200 with its «N» logo for unknown ISBNs
                 continue
             old = vol.cover_url
             vol.cover_url = url

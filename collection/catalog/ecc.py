@@ -53,9 +53,11 @@ class ECC(Source):
         before with an ISBN reuse it instead of fetching the page again."""
         known = self.known_volumes()
         for n, p in enumerate(products, 1):
-            if cached := known.get(p.source_id):
+            cached = known.get(p.source_id)
+            if cached and (cached.cover_url or p.cover_url):  # no image yet → read the page again
                 p.isbn = cached.isbn
-                # Keep a sharper cover found elsewhere (fill_covers) instead of ECC's small image.
+                # Keep a sharper cover found elsewhere (fill_covers, which verifies the image) instead
+                # of ECC's small one.
                 if cached.cover_url.startswith("https://www.normacomics.com/") or not p.cover_url:
                     p.cover_url = cached.cover_url
                 continue
