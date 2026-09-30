@@ -58,7 +58,7 @@ class ECC(Source):
                 p.isbn = cached.isbn
                 # Keep a sharper cover found elsewhere (fill_covers, which verifies the image) instead
                 # of ECC's small one.
-                if cached.cover_url.startswith("https://www.normacomics.com/") or not p.cover_url:
+                if cached.cover_url.startswith(("https://www.normacomics.com/", "https://covers.openlibrary.org/")) or not p.cover_url:
                     p.cover_url = cached.cover_url
                 continue
             try:

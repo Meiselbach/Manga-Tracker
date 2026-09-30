@@ -1,4 +1,4 @@
-"""Fill in missing covers from Norma Comics, whose images are named after the ISBN.
+"""Fill in missing covers by ISBN: Norma Comics (Norma Editorial books) and Open Library.
 
     python manage.py fill_covers            # every volume with ISBN and no cover
     python manage.py fill_covers --limit 20
@@ -15,6 +15,7 @@ from collection.catalog.base import Http
 from collection.models import CatalogVolume, Series
 
 NORMA_COMICS_IMAGE = "https://www.normacomics.com/media/catalog/product/{a}/{b}/{isbn}.jpg"
+OPEN_LIBRARY_IMAGE = "https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg"
 
 
 def norma_comics_cover(isbn: str) -> str:
@@ -53,7 +54,7 @@ PLACEHOLDER_PNG = _load_placeholder()
 
 
 class Command(BaseCommand):
-    help = "Busca en Norma Comics las portadas que faltan (por ISBN)."
+    help = "Busca por ISBN las portadas que faltan (Norma Comics y Open Library)."
 
     def add_arguments(self, parser):
         parser.add_argument("--limit", type=int)
@@ -70,24 +71,19 @@ class Command(BaseCommand):
                 CatalogVolume.objects.filter(source=replace)
                 .exclude(isbn="")
                 .exclude(cover_url__startswith="https://www.normacomics.com/")
+                .exclude(cover_url__startswith="https://covers.openlibrary.org/")
                 .select_related("series")
             )
         if limit:
             missing = missing[:limit]
-        http = Http(delay=10.0, retries=1)
+        norma_http = Http(delay=10.0, retries=1)  # Norma Comics robots.txt: Crawl-delay 10
+        ol_http = Http(delay=3.0, retries=1)  # Open Library covers API: max ~100 requests / 5 min
         found = 0
         volumes = list(missing)
         self.stdout.write(f"{len(volumes)} tomos con ISBN y sin portada")
         for n, vol in enumerate(volumes, 1):
-            url = norma_comics_cover(vol.isbn)
-            try:
-                data = http.get_bytes(url)
-            except urllib.error.HTTPError:
-                continue
-            except Exception as exc:
-                self.stderr.write(f"  {vol.title}: {exc}")
-                continue
-            if is_placeholder(data):  # Norma Comics answers 200 with its «N» logo for unknown ISBNs
+            url = self.find_cover(vol, norma_http, ol_http)
+            if not url:
                 continue
             old = vol.cover_url
             vol.cover_url = url
@@ -98,3 +94,26 @@ class Command(BaseCommand):
             if n % 20 == 0:
                 self.stdout.write(f"  {n}/{len(volumes)} revisados, {found} portadas")
         self.stdout.write(self.style.SUCCESS(f"{found} portadas nuevas de {len(volumes)} tomos"))
+
+    def find_cover(self, vol, norma_http, ol_http) -> str:
+        # 1) Norma Comics names images after the ISBN, but only for books it has in stock under that
+        #    name (in practice Norma Editorial's own, ISBN prefix 978-84-679). Others get a logo.
+        if vol.isbn.startswith("97884679"):
+            url = norma_comics_cover(vol.isbn)
+            try:
+                if not is_placeholder(norma_http.get_bytes(url)):
+                    return url
+            except urllib.error.HTTPError:
+                pass
+            except Exception as exc:
+                self.stderr.write(f"  {vol.title}: {exc}")
+        # 2) Open Library covers by ISBN (free API; ?default=false gives 404 when there is none).
+        url = OPEN_LIBRARY_IMAGE.format(isbn=vol.isbn)
+        try:
+            data = ol_http.get_bytes(url + "?default=false")
+        except urllib.error.HTTPError:
+            return ""
+        except Exception as exc:
+            self.stderr.write(f"  {vol.title}: {exc}")
+            return ""
+        return url if len(data) > 5_000 else ""
