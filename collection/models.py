@@ -105,6 +105,8 @@ class Volume(models.Model):
     price_paid = models.DecimalField("precio pagado (€)", max_digits=7, decimal_places=2, null=True, blank=True)
     acquired_on = models.DateField("fecha de compra", null=True, blank=True)
     comment = models.TextField("comentario", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
+    read_on = models.DateField("leído el", null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -117,6 +119,18 @@ class Volume(models.Model):
     @property
     def is_blank(self):
         return not (self.owned or self.read or self.comment or self.price_paid is not None or self.acquired_on)
+
+    def save(self, *args, **kwargs):
+        # Remember when a volume was marked as read (for reading stats and friends' activity).
+        from django.utils import timezone
+
+        if self.read and not self.read_on:
+            self.read_on = timezone.localdate()
+        elif not self.read:
+            self.read_on = None
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"read_on"}
+        super().save(*args, **kwargs)
 
 
 class CatalogVolume(models.Model):
@@ -141,3 +155,45 @@ class CatalogVolume(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Wish(models.Model):
+    """Something the user wants to buy: a specific volume, or the next volume of a series."""
+
+    class Priority(models.IntegerChoices):
+        HIGH = 1, "Lo próximo que compro"
+        MEDIUM = 2, "Pronto"
+        LOW = 3, "Algún día"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="wishes")
+    series = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="wishes")
+    number = models.PositiveSmallIntegerField("tomo", null=True, blank=True)
+    priority = models.PositiveSmallIntegerField("prioridad", choices=Priority.choices, default=Priority.MEDIUM)
+    note = models.CharField("nota", max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["priority", "created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "series", "number"], name="unique_wish")]
+
+    def __str__(self):
+        return f"{self.series.title} #{self.number or '?'}"
+
+
+class Review(models.Model):
+    """A user's rating (1–5) and optional opinion of a series. Visible to every logged-in user."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reviews")
+    series = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="reviews")
+    rating = models.PositiveSmallIntegerField("puntuación", choices=[(i, "★" * i) for i in range(1, 6)])
+    text = models.TextField("opinión", max_length=3000, blank=True)
+    spoilers = models.BooleanField("contiene spoilers", default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "series"], name="unique_review")]
+
+    def __str__(self):
+        return f"{self.user} · {self.series.title} · {self.rating}★"

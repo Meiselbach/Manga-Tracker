@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Estadísticas{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="eyebrow">Tu colección en números</span><h1>Estadísticas</h1></div>
+  <a class="btn btn-ghost" href="{% url 'export_data' 'xlsx' %}">Exportar a Excel</a>
+</div>
+
+{% include "collection/_stats_panel.html" with show_prices=True %}
+
+<div class="grid-2" style="margin-top:20px">
+  <section class="card card-pad rise" style="--i:3">
+    <div class="section-title"><h2>Tomos añadidos por mes</h2><span class="small faint">{{ month_total_added }} en 12 meses</span></div>
+    <div class="columns" role="img" aria-label="Tomos añadidos por mes en los últimos 12 meses">
+      {% for m in monthly %}
+      <div class="col" title="{{ m.month|date:'F Y'|capfirst }}: {{ m.added }} tomo{{ m.added|pluralize }}, {{ m.read }} leído{{ m.read|pluralize }}, {{ m.spent|euro }}">
+        <span class="col-value">{% if m.added %}{{ m.added }}{% endif %}</span>
+        <span class="col-bar" style="height: {{ m.added_pct }}%"></span>
+        <span class="col-label">{{ m.month|date:"M"|slice:":3" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <details class="table-toggle"><summary class="small">Ver como tabla</summary>
+      <table class="data"><thead><tr><th>Mes</th><th class="n">Añadidos</th><th class="n">Leídos</th><th class="n">Gasto</th></tr></thead>
+      <tbody>{% for m in monthly %}<tr><td>{{ m.month|date:"F Y"|capfirst }}</td><td class="n">{{ m.added }}</td><td class="n">{{ m.read }}</td><td class="n">{{ m.spent|euro }}</td></tr>{% endfor %}</tbody></table>
+    </details>
+    <p class="small faint" style="margin-top:10px">Cuenta desde que usas MangaShelf (o la fecha de compra si la anotas). Lo importado del Excel aparece en el mes de la importación.</p>
+  </section>
+
+  <section class="card card-pad rise" style="--i:4">
+    <div class="section-title"><h2>Gasto por mes</h2><span class="small faint">{{ month_total_spent|euro }} en 12 meses</span></div>
+    <div class="columns" role="img" aria-label="Gasto por mes en los últimos 12 meses">
+      {% for m in monthly %}
+      <div class="col" title="{{ m.month|date:'F Y'|capfirst }}: {{ m.spent|euro }}">
+        <span class="col-value">{% if m.spent %}{{ m.spent|euro:0 }}{% endif %}</span>
+        <span class="col-bar accent" style="height: {{ m.spent_pct }}%"></span>
+        <span class="col-label">{{ m.month|date:"M"|slice:":3" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card card-pad rise" style="--i:5">
+    <div class="section-title"><h2>Editoriales</h2><span class="small faint">tomos</span></div>
+    <div class="bars">{% for name, count, pct in publishers %}<div class="bar-row" title="{{ name }}: {{ count }} tomos"><span class="name">{{ name }}</span><span class="bar-track"><span style="width: {{ pct }}%"></span></span><b class="num">{{ count }}</b></div>{% endfor %}</div>
+  </section>
+
+  <section class="card card-pad rise" style="--i:6">
+    <div class="section-title"><h2>Dinero por editorial</h2></div>
+    <div class="bars">{% for name, value, pct in publisher_value %}<div class="bar-row" title="{{ name }}: {{ value|euro }}"><span class="name">{{ name }}</span><span class="bar-track"><span style="width: {{ pct }}%"></span></span><b class="num">{{ value|euro:0 }}</b></div>{% endfor %}</div>
+  </section>
+
+  <section class="card card-pad rise" style="--i:7">
+    <div class="section-title"><h2>Mangakas</h2><span class="small faint">tomos</span></div>
+    <div class="bars">{% for name, count, pct in authors %}<div class="bar-row" title="{{ name }}: {{ count }} tomos"><a class="name" href="{% url 'author' name %}">{{ name }}</a><span class="bar-track"><span style="width: {{ pct }}%"></span></span><b class="num">{{ count }}</b></div>{% endfor %}</div>
+  </section>
+
+  <section class="card card-pad rise" style="--i:8">
+    <div class="section-title"><h2>Año de publicación</h2><span class="small faint">de los tomos que tienes</span></div>
+    {% if years %}
+    <div class="columns" role="img" aria-label="Tomos por año de publicación">
+      {% for year, count, pct in years %}<div class="col" title="{{ year }}: {{ count }} tomo{{ count|pluralize }}"><span class="col-value">{{ count }}</span><span class="col-bar" style="height: {{ pct }}%"></span><span class="col-label">{{ year|stringformat:"s"|slice:"2:" }}</span></div>{% endfor %}
+    </div>
+    {% else %}<p class="muted small">Aparecerá cuando tus series estén vinculadas al catálogo de su editorial.</p>{% endif %}
+    {% if demographics %}
+    <div class="section-title" style="margin-top:26px"><h3>Demografía</h3></div>
+    <div class="bars">{% for name, count, pct in demographics %}<div class="bar-row"><span class="name">{{ name }}</span><span class="bar-track"><span style="width: {{ pct }}%"></span></span><b class="num">{{ count }}</b></div>{% endfor %}</div>
+    {% endif %}
+  </section>
+
+  <section class="card card-pad rise" style="--i:9">
+    <div class="section-title"><h2>Series activas: cuánto te falta</h2></div>
+    <div class="list">
+      {% for s in completion %}
+      <a class="list-item" href="{% url 'series_detail' s.entry.pk %}">
+        {% include "collection/_cover.html" with series=s.series %}
+        <div style="min-width:0"><div class="t">{{ s.series.title }}</div><div class="s">{{ s.owned_count }}/{{ s.total }} · faltan {{ s.missing_count }} · {{ s.cost_to_finish|euro }}</div></div>
+        <div class="r">{{ s.progress }} %</div>
+      </a>
+      {% empty %}<p class="muted small">No tienes series en proceso o en emisión.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="card card-pad rise" style="--i:10">
+    <div class="section-title"><h2>Tus series más largas</h2></div>
+    <div class="list">
+      {% for s in biggest %}
+      <a class="list-item" href="{% url 'series_detail' s.entry.pk %}">
+        {% include "collection/_cover.html" with series=s.series %}
+        <div style="min-width:0"><div class="t">{{ s.series.title }}</div><div class="s">{{ s.read_count }} leídos</div></div>
+        <div class="r">{{ s.owned_count }} tomos</div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

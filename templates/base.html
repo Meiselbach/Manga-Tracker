@@ -44,6 +44,8 @@
         <a href="{% url 'dashboard' %}" {% if path == '/panel/' %}aria-current="page"{% endif %}>Panel</a>
         <a href="{% url 'collection' %}" {% if '/coleccion/' in path or '/serie/' in path %}aria-current="page"{% endif %}>Colección</a>
         <a href="{% url 'catalog' %}" {% if '/catalogo/' in path %}aria-current="page"{% endif %}>Catálogo</a>
+        <a href="{% url 'releases' %}" {% if '/novedades/' in path %}aria-current="page"{% endif %}>Novedades</a>
+        <a href="{% url 'discover' %}" {% if '/descubre/' in path %}aria-current="page"{% endif %}>Descubre</a>
         <a href="{% url 'friends' %}" {% if '/amigos/' in path or '/u/' in path %}aria-current="page"{% endif %}>Amigos{% if pending_request_count %}<span class="badge">{{ pending_request_count }}</span>{% endif %}</a>
       </nav>
       {% endif %}
@@ -65,6 +67,9 @@
             <div class="menu-head"><strong>{{ user.name }}</strong><div class="small faint">@{{ user.username }}</div></div>
             <hr>
             <a href="{% url 'profile' user.username %}">Mi perfil público</a>
+            <a href="{% url 'scan' %}">Escanear tomos</a>
+            <a href="{% url 'wishlist' %}">Lista de deseos</a>
+            <a href="{% url 'statistics' %}">Estadísticas</a>
             <a href="{% url 'import_upload' %}">Importar Excel</a>
             <a href="{% url 'settings' %}">Ajustes y privacidad</a>
             {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
@@ -108,8 +113,8 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h3v16H4zM9 4h3v16H9zM14.5 4.6l2.9-.8 4 15.4-2.9.8z"/></svg>Colección</a>
     <a href="{% url 'catalog' %}" {% if '/catalogo/' in path %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Catálogo</a>
-    <a class="tab-add" href="{% url 'series_add' %}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Añadir</a>
+    <a class="tab-add" href="{% url 'scan' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M14 8v8M17 8v8"/></svg>Escanear</a>
     <a href="{% url 'friends' %}" {% if '/amigos/' in path or '/u/' in path %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Amigos{% if pending_request_count %}<span class="badge">{{ pending_request_count }}</span>{% endif %}</a>
   </nav>

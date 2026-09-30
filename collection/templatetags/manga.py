@@ -47,3 +47,11 @@ def thumb(url, width=400):
     if "cdn.shopify.com" in url or "/cdn/shop/" in url:
         return f"{url}{'&' if '?' in url else '?'}width={width}"
     return url
+
+
+@register.filter
+def split_authors(value):
+    """«Kanehito Yamada, Tsukasa Abe» → ["Kanehito Yamada", "Tsukasa Abe"]."""
+    import re
+
+    return [a.strip() for a in re.split(r",|&| y ", value or "") if a.strip()]

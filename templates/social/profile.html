@@ -2,6 +2,7 @@
 {% load manga %}
 {% block title %}{{ owner.name }}{% endblock %}
 {% block og_title %}La estantería de {{ owner.name }} en MangaShelf{% endblock %}
+{% block og_image %}{% if can_view %}{{ SITE_URL }}{% url 'share_card' owner.username %}{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block og_description %}{% if can_view and stats %}{{ stats.volumes_owned }} tomos en {{ stats.series_count }} series.{% else %}Coleccionista de manga en MangaShelf.{% endif %}{% endblock %}
 {% block content %}
 <div class="profile-head rise">
@@ -14,6 +15,7 @@
   </div>
   <div class="row">
     {% if state == "self" %}
+    <button class="btn btn-accent btn-sm" type="button" onclick="document.getElementById('share').showModal()">⇪ Compartir mi estantería</button>
     <a class="btn btn-ghost btn-sm" href="{% url 'settings' %}">Privacidad: {{ owner.get_visibility_display }}</a>
     {% else %}
     {% include "social/_friend_button.html" with other=owner %}
@@ -35,5 +37,18 @@
   <div class="section-title"><h2>Colección</h2></div>
   {% include "collection/_collection_browser.html" %}
 </section>
+{% endif %}
+{% if state == "self" %}
+<dialog id="share" class="modal share-modal">
+  <div class="modal-body stack">
+    <div class="spread"><h2>Comparte tu estantería</h2><button class="icon-btn" type="button" onclick="this.closest('dialog').close()" aria-label="Cerrar">✕</button></div>
+    <img class="share-preview" src="{% url 'share_card' owner.username %}?nuevo=1" alt="Tarjeta de la estantería de {{ owner.name }}" loading="lazy">
+    <div class="row">
+      <a class="btn btn-accent" href="{% url 'share_card' owner.username %}?descargar=1">Descargar imagen</a>
+      <button class="btn btn-ghost" type="button" onclick="navigator.clipboard.writeText('{{ SITE_URL }}{% url 'profile' owner.username %}'); this.textContent='¡Enlace copiado!'">Copiar enlace</button>
+    </div>
+    <p class="small faint">{% if owner.visibility == "private" %}Tu colección es privada: cambia la privacidad en Ajustes para que otros puedan abrir el enlace.{% elif owner.visibility == "friends" %}Solo tus amigos pueden abrir el enlace. La imagen sí la puedes publicar donde quieras.{% else %}Cualquiera con el enlace verá tu estantería.{% endif %} Los precios solo aparecen si los muestras en Ajustes.</p>
+  </div>
+</dialog>
 {% endif %}
 {% endblock %}

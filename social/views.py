@@ -7,8 +7,10 @@ from django.views.decorators.http import require_POST
 
 from collection.models import UserSeries
 from collection.stats import summarize, user_collection
+from collection.features import review_context
 from collection.views import build_dashboard_context, list_context, series_context
 
+from .activity import friends_activity, friends_reading_now
 from .models import Friendship, can_view_collection, friends_of
 
 User = get_user_model()
@@ -55,6 +57,8 @@ def friends(request):
             "results": results,
             "friends": _with_volume_counts(friends_of(request.user)),
             "received": pending.filter(to_user=request.user).select_related("from_user"),
+            "activity": friends_activity(request.user, limit=20),
+            "reading_now": friends_reading_now(request.user),
             "sent": pending.filter(from_user=request.user).select_related("to_user"),
         },
     )
@@ -135,4 +139,28 @@ def profile_series(request, username, pk):
     ctx["owner"] = owner
     if request.user.is_authenticated:
         ctx["mine"] = UserSeries.objects.filter(user=request.user, series=entry.series).first()
+        ctx.update(review_context(request.user, entry.series))
     return render(request, "collection/series_detail.html", ctx)
+
+
+def share_card(request, username):
+    """PNG «mi estantería» card. Cached for an hour; respects the owner's privacy settings."""
+    from django.core.cache import cache
+    from django.http import Http404, HttpResponse
+
+    from .card import build_card
+
+    owner = get_object_or_404(User, username=username)
+    if not can_view_collection(request.user, owner):
+        raise Http404
+    is_self = request.user.is_authenticated and request.user.pk == owner.pk
+    show_prices = owner.show_prices  # the card is meant to be shared, so follow the public setting
+    key = f"share-card:{owner.pk}:{int(show_prices)}"
+    png = None if request.GET.get("nuevo") and is_self else cache.get(key)
+    if png is None:
+        png = build_card(owner, show_prices)
+        cache.set(key, png, 3600)
+    response = HttpResponse(png, content_type="image/png")
+    if request.GET.get("descargar"):
+        response["Content-Disposition"] = f'attachment; filename="mangashelf-{owner.username}.png"'
+    return response

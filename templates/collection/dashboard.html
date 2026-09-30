@@ -89,6 +89,24 @@
   </section>
 </div>
 
+<div class="grid-2" style="margin-top:20px">
+  <section class="card card-pad rise" style="--i:7">
+    <div class="section-title"><h2>Qué leen tus amigos</h2><a href="{% url 'friends' %}">Amigos</a></div>
+    {% include "social/_activity.html" with activity=friends_activity empty_hint="Añade amigos para ver aquí lo que compran, leen y valoran." %}
+  </section>
+  <section class="card card-pad rise" style="--i:8">
+    <div class="section-title"><h2>Atajos</h2></div>
+    <div class="shortcuts">
+      <a href="{% url 'scan' %}"><span>▦</span>Escanear tomos</a>
+      <a href="{% url 'releases' %}"><span>暦</span>Novedades de tus series</a>
+      <a href="{% url 'wishlist' %}"><span>♡</span>Lista de deseos</a>
+      <a href="{% url 'discover' %}"><span>✦</span>Descubre algo nuevo</a>
+      <a href="{% url 'statistics' %}"><span>▤</span>Estadísticas</a>
+      <a href="{% url 'profile' user.username %}"><span>⇪</span>Compartir mi estantería</a>
+    </div>
+  </section>
+</div>
+
 <section style="margin-top:36px">
   <div class="section-title"><h2>Movimiento reciente</h2><a href="{% url 'collection' %}?sort=recent">Ver todo</a></div>
   <div class="shelf">

@@ -1,0 +1,21 @@
+{% load manga %}
+<div class="feed">
+  {% for a in activity %}
+  <article class="feed-item">
+    <a class="avatar" style="--h: {{ a.user.hue }}; width:34px; height:34px; font-size:12px" href="{% url 'profile' a.user.username %}">{{ a.user.initials }}</a>
+    <div style="min-width:0">
+      <p>
+        <a href="{% url 'profile' a.user.username %}"><strong>{{ a.user.name }}</strong></a>
+        {% if a.kind == "added" %}{% if a.completed %}ha completado <b>{{ a.series.title }}</b> 完{% else %}ha añadido {{ a.numbers_label }} de <b>{{ a.series.title }}</b>{% endif %}
+        {% elif a.kind == "read" %}ha leído {{ a.numbers_label }} de <b>{{ a.series.title }}</b>
+        {% else %}ha valorado <b>{{ a.series.title }}</b> <span class="stars small">{% for i in "12345" %}<span class="{% if forloop.counter <= a.review.rating %}on{% endif %}">★</span>{% endfor %}</span>{% endif %}
+      </p>
+      {% if a.kind == "review" and a.review.text and not a.review.spoilers %}<p class="small muted">«{{ a.review.text|truncatechars:160 }}»</p>{% endif %}
+      <span class="small faint">{{ a.when|timesince }}</span>
+      {% if a.entry_pk %} · <a class="small" href="{% url 'profile_series' a.user.username a.entry_pk %}">Ver</a>{% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <p class="muted small">{% if empty_hint %}{{ empty_hint }}{% else %}Cuando tus amigos añadan o lean tomos, lo verás aquí.{% endif %}</p>
+  {% endfor %}
+</div>

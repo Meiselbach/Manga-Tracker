@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Novedades{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Calendario</span>
+    <h1>Novedades</h1>
+    <p class="muted" style="margin-top:10px">Lo que ha salido estas semanas y lo que viene{% if scope == "mias" %} de tus {{ tracked }} series{% endif %}.</p>
+  </div>
+  <div class="seg" role="tablist" aria-label="Qué mostrar">
+    <a class="seg-link{% if scope == 'mias' %} on{% endif %}" href="?ver=mias">De mis series</a>
+    <a class="seg-link{% if scope == 'todas' %} on{% endif %}" href="?ver=todas">Todas</a>
+  </div>
+</div>
+<p class="small faint" style="margin-top:-12px; margin-bottom:22px">Fechas de Norma Editorial y ECC; en Milky Way y Kibook son aproximadas (alta en su tienda). Ivrea no publica fechas.</p>
+
+{% for month, vols in months %}
+<section class="month rise" style="--i: {{ forloop.counter0 }}">
+  <div class="section-title"><h2>{{ month|date:"F Y"|capfirst }}</h2><span class="small faint">{{ vols|length }} tomo{{ vols|length|pluralize }}</span></div>
+  <div class="release-grid">
+    {% for v in vols %}
+    <article class="release{% if v.is_owned %} is-owned{% endif %}{% if v.release_date > today %} is-future{% endif %}">
+      <a href="{% if v.entry_pk %}{% url 'series_detail' v.entry_pk %}{% else %}{% url 'catalog_series' v.series_id %}{% endif %}" class="release-cover">
+        <span class="vol owned{% if v.cover_url %} has-cover{% endif %}" style="--h: {{ v.series.hue }}">{% if v.cover_url %}<img class="vol-cover" src="{{ v.cover_url|thumb:220 }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}<span class="no">{{ v.number }}</span></span>
+      </a>
+      <div class="release-info">
+        <span class="release-date">{% if v.release_date > today %}Sale el {% endif %}{{ v.release_date|date:"j M" }}</span>
+        <strong>{{ v.series.title }} {{ v.number }}</strong>
+        <span class="small faint">{{ v.series.publisher.name }}{% if v.price %} · {{ v.price|euro }}{% endif %}</span>
+        <div class="row" style="gap:6px; margin-top:6px">
+          {% if v.is_owned %}<span class="pill st-done">La tienes</span>
+          {% else %}
+            {% if v.shop_url %}<a class="btn btn-sm btn-ghost" href="{{ v.shop_url }}" target="_blank" rel="noopener">Comprar ↗</a>{% endif %}
+            <form method="post" action="{% url 'wish_add' %}">{% csrf_token %}<input type="hidden" name="series" value="{{ v.series_id }}"><input type="hidden" name="number" value="{{ v.number }}"><input type="hidden" name="priority" value="1"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-ghost" type="submit" title="Añadir a mi lista de deseos">♡ Deseo</button></form>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% empty %}
+<div class="card empty"><div class="kanji">暦</div><h2>Nada por aquí</h2>
+<p>{% if scope == "mias" %}No hay novedades de tus series en estas fechas. <a href="?ver=todas">Ver todas las novedades</a>{% else %}No hay fechas de salida en el catálogo para estas semanas.{% endif %}</p></div>
+{% endfor %}
+{% endblock %}

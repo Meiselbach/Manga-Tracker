@@ -12,8 +12,10 @@ from django.views.decorators.http import require_POST
 
 from .forms import BulkMarkForm, ImportUploadForm, SeriesEntryForm, VolumeForm
 from .catalog.base import variant_rank
+from .features import review_context
+from social.activity import friends_activity
 from .importer import WorkbookError, apply_import, find_or_create_series, parse_spec, parse_workbook
-from .models import Language, Publisher, Series, UserSeries, Volume
+from .models import Language, Publisher, Series, UserSeries, Volume, Wish
 from .stats import collection_stats, summarize, user_collection
 
 SORTS = {
@@ -56,7 +58,7 @@ def build_dashboard_context(summaries):
 def dashboard(request):
     summaries = [summarize(e) for e in user_collection(request.user)]
     ctx = build_dashboard_context(summaries)
-    ctx.update(owner=request.user, show_prices=True)
+    ctx.update(owner=request.user, show_prices=True, friends_activity=friends_activity(request.user, limit=8))
     return render(request, "collection/dashboard.html", ctx)
 
 
@@ -118,6 +120,10 @@ def _save_volume(vol):
             vol.delete()
     else:
         vol.save()
+        if vol.owned:  # bought it: it no longer belongs on the wishlist
+            Wish.objects.filter(
+                user_id=vol.user_series.user_id, series_id=vol.user_series.series_id, number=vol.number
+            ).delete()
 
 
 def _save_volumes(entry, owned, read):
@@ -310,7 +316,10 @@ def _get_entry(request, pk):
 @login_required
 def series_detail(request, pk):
     ctx = series_context(_get_entry(request, pk))
-    ctx.update(bulk_form=BulkMarkForm(), owner=request.user)
+    ctx.update(bulk_form=BulkMarkForm(), owner=request.user, **review_context(request.user, ctx["series"]))
+    ctx["wished"] = set(
+        Wish.objects.filter(user=request.user, series=ctx["series"]).values_list("number", flat=True)
+    )
     return render(request, "collection/series_detail.html", ctx)
 
 
@@ -533,6 +542,7 @@ def catalog_series(request, pk):
             "variants": variants,
             "price_from": min(prices) if prices else None,
             "shop_url": series.shop_url or (series.publisher.website if series.publisher else ""),
+            **review_context(request.user, series),
         },
     )
 

@@ -48,6 +48,15 @@
 </section>
 {% endif %}
 
+{% if activity or reading_now %}
+<div class="grid-2" style="margin-bottom:34px">
+  <section class="card card-pad"><div class="section-title"><h2>Qué leen tus amigos</h2></div>{% include "social/_activity.html" %}</section>
+  <section class="card card-pad"><div class="section-title"><h2>Lo más leído entre tus amigos</h2><span class="small faint">último mes</span></div>
+    <div class="list">{% for series, readers in reading_now %}<a class="list-item" href="{% url 'catalog_series' series.pk %}">{% include "collection/_cover.html" %}<div style="min-width:0"><div class="t">{{ series.title }}</div><div class="s">{{ series.publisher.name|default:"" }}</div></div><div class="r">{{ readers }} 👤</div></a>{% empty %}<p class="muted small">Todavía nadie ha marcado lecturas este mes.</p>{% endfor %}</div>
+  </section>
+</div>
+{% endif %}
+
 <section>
   <div class="section-title"><h2>Tus amigos</h2><span class="small faint">{{ friends|length }}</span></div>
   {% if friends %}

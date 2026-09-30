@@ -13,10 +13,11 @@
     </div>
     <h1>{{ series.title }}</h1>
     <div class="meta-line">
-      <span>{{ series.author|default:"Mangaka desconocido" }}</span>
+      <span>{% for a in series.author|split_authors %}<a href="{% url 'author' a %}">{{ a }}</a>{% if not forloop.last %}, {% endif %}{% empty %}Mangaka desconocido{% endfor %}</span>
       <span>{{ series.publisher.name|default:"Sin editorial" }}</span>
       <span>{{ volumes|length }} tomo{{ volumes|length|pluralize }} publicado{{ volumes|length|pluralize }}</span>
       {% if price_from %}<span>desde {{ price_from|euro }}</span>{% endif %}
+      {% if rating_avg %}<span><a href="#opiniones">★ {{ rating_avg }} ({{ rating_count }})</a></span>{% endif %}
     </div>
     <div class="row" style="margin-top:26px">
       {% if mine %}
@@ -25,6 +26,7 @@
       <a class="btn btn-accent btn-lg" href="{% url 'series_add' %}?series={{ series.pk }}">Añadir a mi colección</a>
       {% endif %}
       {% if shop_url %}<a class="btn btn-ghost{% if not mine %} btn-lg{% endif %}" href="{{ shop_url }}" target="_blank" rel="noopener">Ver en {{ series.publisher.name }} ↗</a>{% endif %}
+      {% if not mine %}<form method="post" action="{% url 'wish_add' %}">{% csrf_token %}<input type="hidden" name="series" value="{{ series.pk }}"><input type="hidden" name="number" value="1"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-ghost btn-lg" type="submit">♡ Lo quiero</button></form>{% endif %}
     </div>
   </div>
 </section>
@@ -50,4 +52,5 @@
   {% endif %}
 </section>
 <p style="margin-top:14px"><a class="report-link" href="{% url 'feedback' %}?tipo=wrong_data&sobre={{ series.title|urlencode }}&url={{ request.path|urlencode }}">¿Algún dato incorrecto? Avísanos</a></p>
+{% include "collection/_reviews.html" %}
 {% endblock %}

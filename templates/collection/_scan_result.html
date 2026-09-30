@@ -1,0 +1,35 @@
+{% load manga %}
+{% if not valid %}
+<div class="card card-pad"><p class="error">«{{ isbn }}» no parece un ISBN. Deben ser 13 cifras que empiezan por 978 o 979.</p></div>
+{% elif not vol %}
+<div class="card card-pad stack">
+  <h3>No tengo ese tomo en el catálogo</h3>
+  <p class="muted small">ISBN {{ isbn }}. Puede que la editorial aún no esté importada. Puedes añadir la serie a mano.</p>
+  <div class="row">
+    <a class="btn btn-ghost" href="{% url 'series_add' %}">Añadir a mano</a>
+    <a class="btn btn-ghost" href="{% url 'feedback' %}?tipo=wrong_data&sobre=ISBN {{ isbn }}">Avisar que falta</a>
+  </div>
+</div>
+{% else %}
+<div class="card card-pad scan-hit rise">
+  <div class="vol owned{% if vol.cover_url %} has-cover{% endif %}" style="--h: {{ vol.series.hue }}; width:96px">{% if vol.cover_url %}<img class="vol-cover" src="{{ vol.cover_url|thumb:220 }}" alt="" referrerpolicy="no-referrer">{% endif %}<span class="no">{{ vol.number }}</span></div>
+  <div class="stack" style="--gap:8px; min-width:0">
+    <span class="eyebrow">{{ vol.series.publisher.name }}</span>
+    <h2>{{ vol.title }}</h2>
+    <p class="small muted">{% if vol.price %}{{ vol.price|euro }} · {% endif %}{% if vol.release_date %}{{ vol.release_date|date:"Y" }} · {% endif %}ISBN {{ isbn }}</p>
+    {% if owned %}
+      <p class="pill st-done">Ya lo tienes</p>
+      <a class="small" href="{% url 'series_detail' entry.pk %}">Ver la serie →</a>
+    {% else %}
+      <form method="post" action="{% url 'isbn_add' %}" class="stack" style="--gap:8px">
+        {% csrf_token %}
+        <input type="hidden" name="volume" value="{{ vol.pk }}">
+        <input type="hidden" name="next" value="{% url 'scan' %}">
+        {% if vol.price %}<label class="check small"><input type="checkbox" name="paid_pvp" value="1" checked> Lo he pagado a PVP ({{ vol.price|euro }})</label>{% endif %}
+        <button class="btn btn-accent btn-lg" type="submit">✓ Añadir a mi colección</button>
+      </form>
+      {% if not entry %}<p class="small faint">Es tu primer tomo de esta serie: la añadiré a tu colección.</p>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}

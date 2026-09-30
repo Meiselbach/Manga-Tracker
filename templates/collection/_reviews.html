@@ -1,0 +1,40 @@
+<section class="card card-pad rise reviews" style="margin-top:28px; --i:4" id="opiniones">
+  <div class="section-title">
+    <h2>Opiniones</h2>
+    {% if rating_avg %}<span class="rating-big" title="{{ rating_count }} opinión{{ rating_count|pluralize:'es' }}"><span class="stars">{% for i in "12345" %}<span class="{% if forloop.counter <= rating_avg|floatformat:0|add:0 %}on{% endif %}">★</span>{% endfor %}</span> {{ rating_avg }} <span class="faint small">({{ rating_count }})</span></span>{% endif %}
+  </div>
+
+  <form method="post" action="{% url 'review_save' series.pk %}" class="review-form stack" style="--gap:10px">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}#opiniones">
+    <div class="star-input" role="radiogroup" aria-label="Tu puntuación">
+      {% for i in "54321" %}<input type="radio" id="star-{{ i }}" name="rating" value="{{ i }}" {% if my_review.rating|stringformat:"s" == i %}checked{% endif %}><label for="star-{{ i }}" title="{{ i }} estrella{{ i|pluralize }}">★</label>{% endfor %}
+    </div>
+    <textarea name="text" rows="3" maxlength="3000" placeholder="¿Qué te ha parecido? (opcional)">{{ my_review.text }}</textarea>
+    <div class="row" style="justify-content:space-between">
+      <label class="check small"><input type="checkbox" name="spoilers" value="1" {% if my_review.spoilers %}checked{% endif %}> Contiene spoilers</label>
+      <div class="row" style="gap:8px">
+        {% if my_review %}<button class="btn btn-sm btn-ghost" type="submit" name="delete" value="1">Borrar</button>{% endif %}
+        <button class="btn btn-sm btn-accent" type="submit">{% if my_review %}Actualizar{% else %}Publicar{% endif %}</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="review-list">
+    {% for r in reviews %}{% if r.user_id != user.pk or r.text %}
+    <article class="review">
+      <a class="avatar" style="--h: {{ r.user.hue }}; width:34px; height:34px; font-size:12px" href="{% url 'profile' r.user.username %}">{{ r.user.initials }}</a>
+      <div style="min-width:0">
+        <div class="row" style="gap:10px"><a href="{% url 'profile' r.user.username %}"><strong>{{ r.user.name }}</strong></a><span class="stars small">{% for i in "12345" %}<span class="{% if forloop.counter <= r.rating %}on{% endif %}">★</span>{% endfor %}</span><span class="small faint">{{ r.updated_at|date:"j M Y" }}</span></div>
+        {% if r.text %}
+          {% if r.spoilers %}<details class="spoiler"><summary>Contiene spoilers · pulsa para leer</summary><p>{{ r.text|linebreaksbr }}</p></details>
+          {% else %}<p>{{ r.text|linebreaksbr }}</p>{% endif %}
+        {% endif %}
+        <a class="report-link" href="{% url 'feedback' %}?tipo=content&sobre=Opinión de {{ r.user.username }} sobre {{ series.title|urlencode }}&url={{ request.path|urlencode }}">Reportar</a>
+      </div>
+    </article>
+    {% endif %}{% empty %}
+    <p class="muted small">Nadie ha opinado todavía. ¡Sé el primero!</p>
+    {% endfor %}
+  </div>
+</section>

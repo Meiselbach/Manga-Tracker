@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Mangaka</span>
+    <h1>{{ name }}</h1>
+    <p class="muted" style="margin-top:10px">{{ series|length }} obra{{ series|length|pluralize }} publicada{{ series|length|pluralize }} en España{% if publishers %} ({{ publishers|join:", " }}){% endif %} · tienes {{ owned_count }}.</p>
+  </div>
+</div>
+<div class="shelf">
+  {% for series in series %}
+  <a class="s-card rise" style="--i: {{ forloop.counter0 }}" href="{% if series.entry %}{% url 'series_detail' series.entry.pk %}{% else %}{% url 'catalog_series' series.pk %}{% endif %}">
+    <div style="position:relative">
+      {% include "collection/_cover.html" with completed=series.summary.is_complete %}
+      {% if series.entry %}<span class="owned-flag">✓ Tuya</span>{% endif %}
+    </div>
+    <div class="meta">
+      <div class="title">{{ series.title }}</div>
+      <div class="sub">{{ series.publisher.name|default:"—" }}{% if series.volume_count %} · {{ series.volume_count }} tomo{{ series.volume_count|pluralize }}{% endif %}</div>
+      {% if series.summary and series.summary.progress is not None %}
+      <div class="progress{% if series.summary.progress == 100 %} full{% endif %}"><span class="track"><span style="width: {{ series.summary.progress }}%"></span></span><span>{{ series.summary.owned_count }}/{{ series.summary.total }}</span></div>
+      {% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

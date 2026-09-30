@@ -55,7 +55,10 @@ Público objetivo: coleccionistas en España (luego mundo hispanohablante, luego
 | Amigos, perfiles, privacidad (pública / amigos / privada; ocultar precios/comentarios) | ✅ Hecho |
 | Catálogo de editoriales con portadas y enlaces de compra | ✅ Milky Way, Kibook, Norma Editorial, Ivrea, ECC |
 | Panini, Planeta Cómic | ❌ Bloqueados (ver [§8.7](#87-editoriales-no-importadas-y-por-qué)) |
-| Añadir tomos por ISBN / escáner de código de barras | ❌ Pendiente ([§13](#13-hoja-de-ruta-qué-falta-y-cómo-hacerlo)) |
+| Escáner de código de barras / añadir por ISBN (`/escanear/`) | ✅ Hecho (cámara: `BarcodeDetector` o ZXing; necesita https) |
+| Calendario de novedades (`/novedades/`), lista de deseos con prioridad (`/deseos/`) | ✅ Hecho |
+| Opiniones con estrellas, fichas de autor (`/autor/<nombre>/`), Descubre (`/descubre/`) | ✅ Hecho |
+| Estadísticas (`/estadisticas/`), «Qué leen tus amigos», tarjeta para compartir (`/u/<usuario>/tarjeta.png`) | ✅ Hecho |
 | Login con Google (django-allauth) | ✅ Hecho; se activa con `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` |
 | Verificación de email, recuperar/cambiar contraseña, límite de intentos de login | ✅ Hecho |
 | Exportar colección (Excel con fórmulas, CSV, JSON) y borrar cuenta (RGPD) | ✅ Hecho |
@@ -233,6 +236,16 @@ Verificado con el Excel real: 314 tomos, 3.183,71 €, 27 faltantes en activas, 
 Todas las series con tomos de editorial, buscables y filtrables, con portada y "✓ Tuya" si ya la tienes. La ficha (`/catalogo/<id>/`) muestra todas las portadas con precio (clic → tienda) y el botón "Añadir a mi colección" (precio por tomo precargado con la mediana del catálogo).
 
 ---
+
+### 7.8 Funciones de uso diario (código en `collection/features.py`, `social/activity.py`, `social/card.py`)
+- **Escáner**: busca el ISBN en `CatalogVolume.isbn` (convierte ISBN-10); «Añadir» crea la serie en tu colección si no la tenías y quita el tomo de deseos.
+- **Novedades**: tomos del catálogo con `release_date` entre −45 y +120 días; «De mis series» o «Todas».
+- **Deseos** (`Wish`): tomo concreto o serie, 3 prioridades, total con el PVP del catálogo. Marcar un tomo como tuyo lo quita solo.
+- **Opiniones** (`Review`): 1–5★, texto opcional, aviso de spoilers, botón de reportar. Visibles para usuarios registrados.
+- **Descubre**: puntúa los tomos 1 que no tienes por autores, editoriales y demografía de tu colección (ponderado por tomos y tus estrellas) + media de la comunidad; modo «Sorpréndeme» aleatorio.
+- **Estadísticas**: tomos y gasto por mes (según `Volume.created_at` o fecha de compra), editoriales, dinero, mangakas, año de publicación, demografía, series activas. Barras de un solo color con valor y tooltip, y vista de tabla.
+- **Actividad de amigos**: se genera sola a partir de `Volume.created_at` y `Volume.read_on` (se rellena al marcar «leído») y de las opiniones; respeta `can_view_collection`.
+- **Tarjeta para compartir**: PNG 1080×1350 con Pillow (6 portadas, sello 完, cifras; precios solo si `show_prices`). Caché 1 h. Es también la imagen de vista previa del perfil. En producción, las fuentes de Windows no existen: copiar `georgia*.ttf`/una fuente CJK a `static/fonts/` o usar otras libres.
 
 ## 8. El catálogo de editoriales (importadores)
 
