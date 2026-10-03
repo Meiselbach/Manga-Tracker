@@ -19,6 +19,7 @@ class User(AbstractUser):
     show_prices = models.BooleanField("mostrar precios a otros", default=False)
     show_notes = models.BooleanField("mostrar comentarios de tomos a otros", default=False)
     email_verified = models.BooleanField("email verificado", default=False)
+    email_notifications = models.BooleanField("avisarme por email de tomos nuevos de mis series", default=True)
 
     @property
     def name(self):

@@ -197,3 +197,24 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.series.title} · {self.rating}★"
+
+
+class Notification(models.Model):
+    """In-app notice, e.g. «sale el tomo 15 de una serie que sigues». Optionally emailed as a digest."""
+
+    class Kind(models.TextChoices):
+        NEW_VOLUME = "new_volume", "Nuevo tomo"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.NEW_VOLUME)
+    volume = models.ForeignKey(CatalogVolume, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    emailed = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "kind", "volume"], name="unique_notification")]
+
+    def __str__(self):
+        return f"{self.user} · {self.volume}"

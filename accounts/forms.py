@@ -27,7 +27,7 @@ class SignupForm(UserCreationForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("display_name", "bio", "email", "visibility", "show_prices", "show_notes")
+        fields = ("display_name", "bio", "email", "visibility", "show_prices", "show_notes", "email_notifications")
         widgets = {"visibility": forms.RadioSelect}
 
     def clean_email(self):

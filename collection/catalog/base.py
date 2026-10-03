@@ -273,6 +273,8 @@ class IngestStats:
     series_matched: int = 0
     volumes_created: int = 0
     volumes_updated: int = 0
+    new_volume_ids: list = field(default_factory=list)
+    previously_known_series: set = field(default_factory=set)
 
     def __str__(self):
         return (
@@ -327,6 +329,9 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
         (v.source, v.source_id): v for v in CatalogVolume.objects.filter(source=source.key).select_related("series")
     }
     old_covers = {v.cover_url for v in known.values() if v.cover_url}  # covers this source set before
+    stats.previously_known_series = set(
+        CatalogVolume.objects.filter(series__publisher=publisher).values_list("series_id", flat=True)
+    )
 
     for key, items in groups.items():
         items.sort(key=lambda p: (p.number, variant_rank(p.variant)))
@@ -392,8 +397,9 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
             }
             vol = known.get((source.key, p.source_id))
             if vol is None:
-                CatalogVolume.objects.create(source=source.key, source_id=p.source_id, **values)
+                new = CatalogVolume.objects.create(source=source.key, source_id=p.source_id, **values)
                 stats.volumes_created += 1
+                stats.new_volume_ids.append(new.pk)
             elif any(getattr(vol, k) != v for k, v in values.items()):
                 for k, v in values.items():
                     setattr(vol, k, v)

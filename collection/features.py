@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .catalog.base import isbn13, variant_rank
-from .models import CatalogVolume, Review, Series, UserSeries, Volume, Wish
+from .models import CatalogVolume, Notification, Review, Series, UserSeries, Volume, Wish
 from .stats import collection_stats, summarize, user_collection
 
 
@@ -382,3 +382,159 @@ def statistics(request):
             "status_rows": stats.status_rows(),
         },
     )
+
+
+# --- To-read pile («tsundoku») ---------------------------------------------------------------------
+
+MINUTES_PER_VOLUME = 40  # rough reading time of a ~190-page manga volume
+
+
+@login_required
+def to_read(request):
+    entries = list(user_collection(request.user).exclude(status=UserSeries.Status.DROPPED).order_by("series__title"))
+    dropped_unread = Volume.objects.filter(
+        user_series__user=request.user, user_series__status=UserSeries.Status.DROPPED, owned=True, read=False
+    ).count()
+    groups = []
+    for entry in entries:
+        vols = sorted(v.number for v in entry.volumes.all() if v.owned and not v.read)
+        if vols:
+            started = any(v.read for v in entry.volumes.all())
+            groups.append({"entry": entry, "numbers": vols, "next": vols[0], "started": started})
+    # Series you're already reading first, then the ones with most volumes waiting.
+    groups.sort(key=lambda g: (not g["started"], -len(g["numbers"])))
+    total = sum(len(g["numbers"]) for g in groups)
+    pick = None
+    if request.GET.get("sugerir") and groups:
+        in_progress = [g for g in groups if g["started"]] or groups
+        pick = random.choice(in_progress)
+    return render(
+        request,
+        "collection/to_read.html",
+        {
+            "groups": groups,
+            "total": total,
+            "hours": round(total * MINUTES_PER_VOLUME / 60),
+            "pick": pick,
+            "dropped_unread": dropped_unread,
+        },
+    )
+
+
+@login_required
+@require_POST
+def mark_read(request, pk, number):
+    entry = get_object_or_404(UserSeries, pk=pk, user=request.user)
+    vol = entry.volumes.filter(number=number).first() or Volume(user_series=entry, number=number, owned=True)
+    vol.read = True
+    vol.save()
+    entry.save(update_fields=["updated_at"])
+    messages.success(request, f"¡{entry.series.title} {number} leído!")
+    return redirect(_safe_next(request, "to_read"))
+
+
+# --- Notifications ------------------------------------------------------------------------------------
+
+
+@login_required
+def notifications(request):
+    items = list(
+        request.user.notifications.select_related("volume", "volume__series", "volume__series__publisher")[:100]
+    )
+    entries = dict(UserSeries.objects.filter(user=request.user).values_list("series_id", "pk"))
+    for n in items:
+        n.entry_pk = entries.get(n.volume.series_id) if n.volume else None
+    unread = {n.pk for n in items if n.read_at is None}
+    response = render(request, "collection/notifications.html", {"items": items, "unread": unread})
+    request.user.notifications.filter(pk__in=unread).update(read_at=timezone.now())
+    return response
+
+
+# --- Year in review («Tu año en manga») --------------------------------------------------------------
+
+MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def year_summary(user, year: int) -> dict:
+    entries = list(user_collection(user))
+    added, read, spent = [], [], Decimal("0")
+    by_month, series_added, series_read = Counter(), Counter(), Counter()
+    for e in entries:
+        for v in e.volumes.all():
+            when = v.acquired_on or (v.created_at.date() if v.created_at else None)
+            if v.owned and when and when.year == year:
+                added.append((when, e, v))
+                spent += v.price_paid if v.price_paid is not None else e.price_per_volume
+                by_month[when.month] += 1
+                series_added[e.pk] += 1
+            if v.read_on and v.read_on.year == year:
+                read.append((v.read_on, e, v))
+                series_read[e.pk] += 1
+    by_entry = {e.pk: e for e in entries}
+    authors, publishers = Counter(), Counter()
+    for _, e, _ in read or added:
+        for a in re.split(r",|&| y ", e.series.author):
+            if a.strip():
+                authors[a.strip()] += 1
+        if e.series.publisher:
+            publishers[e.series.publisher.name] += 1
+
+    def first_year(entry):
+        dates = [
+            (v.acquired_on or (v.created_at.date() if v.created_at else None)) for v in entry.volumes.all() if v.owned
+        ]
+        dates = [d for d in dates if d]
+        return min(dates).year if dates else None
+
+    started = [by_entry[pk] for pk in series_added if first_year(by_entry[pk]) == year]
+    completed = [s.entry for s in (summarize(by_entry[pk]) for pk in series_added) if s.is_complete]
+    reviews = list(
+        Review.objects.filter(user=user, updated_at__year=year).select_related("series").order_by("-rating", "-updated_at")
+    )
+    top_month = by_month.most_common(1)[0] if by_month else None
+    top_read = series_read.most_common(1)[0] if series_read else None
+    return {
+        "year": year,
+        "added": len(added),
+        "read": len(read),
+        "spent": spent,
+        "hours": round(len(read) * MINUTES_PER_VOLUME / 60),
+        "series_started": started,
+        "series_completed": completed,
+        "top_author": authors.most_common(1)[0] if authors else None,
+        "top_publisher": publishers.most_common(1)[0] if publishers else None,
+        "top_month": (MONTHS[top_month[0] - 1], top_month[1]) if top_month else None,
+        "top_read": (by_entry[top_read[0]], top_read[1]) if top_read else None,
+        "first": min(added, key=lambda t: t[0]) if added else None,
+        "last": max(added, key=lambda t: t[0]) if added else None,
+        "favorite": reviews[0] if reviews else None,
+        "monthly": [(MONTHS[m - 1][:3], by_month[m], round(100 * by_month[m] / max(by_month.values(), default=1))) for m in range(1, 13)],
+    }
+
+
+@login_required
+def year_review(request, year=None):
+    today = timezone.localdate()
+    # In January the default is the year that just ended.
+    year = year or (today.year - 1 if today.month == 1 else today.year)
+    if year > today.year or year < 2000:
+        raise Http404
+    summary = year_summary(request.user, year)
+    years = sorted(
+        {d.year for d in Volume.objects.filter(user_series__user=request.user).values_list("created_at", flat=True) if d}
+        | {today.year},
+        reverse=True,
+    )
+    return render(request, "collection/year_review.html", {"s": summary, "years": years})
+
+
+@login_required
+def year_review_image(request, year):
+    from django.http import HttpResponse
+
+    from .year_card import build_year_card
+
+    response = HttpResponse(build_year_card(request.user, year_summary(request.user, year)), content_type="image/png")
+    if request.GET.get("descargar"):
+        response["Content-Disposition"] = f'attachment; filename="mi-{year}-en-manga.png"'
+    return response

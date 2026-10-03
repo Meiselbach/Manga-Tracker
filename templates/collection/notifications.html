@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Avisos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Avisos</span>
+    <h1>Tomos nuevos de tus series</h1>
+    <p class="muted" style="margin-top:10px">Te avisamos cuando aparece un tomo nuevo de una serie que tienes y no has dropeado.{% if user.email and user.email_notifications %} También te llega por email.{% endif %} <a href="{% url 'settings' %}">Cambiar en Ajustes</a></p>
+  </div>
+</div>
+<div class="wish-list">
+  {% for n in items %}{% with v=n.volume %}
+  <div class="card wish{% if n.pk in unread %} is-new{% endif %}">
+    <span class="vol owned{% if v.cover_url %} has-cover{% endif %}" style="--h: {{ v.series.hue }}; width:54px">{% if v.cover_url %}<img class="vol-cover" src="{{ v.cover_url|thumb:160 }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}<span class="no">{{ v.number }}</span></span>
+    <div style="min-width:0">
+      {% if n.pk in unread %}<span class="badge" style="margin:0 6px 0 0">Nuevo</span>{% endif %}<strong>{{ v.series.title }} {{ v.number }}</strong>
+      <div class="small faint">{{ v.series.publisher.name|default:"" }}{% if v.release_date %} · {% if v.release_date > n.created_at.date %}sale el {% endif %}{{ v.release_date|date:"j M Y" }}{% endif %}{% if v.price %} · {{ v.price|euro }}{% endif %} · aviso {{ n.created_at|timesince }}</div>
+    </div>
+    <div class="row" style="gap:6px; margin-left:auto">
+      {% if v.shop_url %}<a class="btn btn-sm btn-accent" href="{{ v.shop_url }}" target="_blank" rel="noopener">Comprar ↗</a>{% endif %}
+      {% if n.entry_pk %}<a class="btn btn-sm btn-ghost" href="{% url 'series_detail' n.entry_pk %}">Ver serie</a>{% endif %}
+    </div>
+  </div>
+  {% endwith %}{% empty %}
+  <div class="card empty"><div class="kanji">報</div><h2>Sin avisos todavía</h2><p>Cuando una editorial publique un tomo nuevo de tus series, aparecerá aquí. Mientras, mira el <a href="{% url 'releases' %}">calendario de novedades</a>.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

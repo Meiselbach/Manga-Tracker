@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Pendientes de leer{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Tu pila de pendientes · 積ん読</span>
+    <h1>{% if total %}{{ total }} tomo{{ total|pluralize }} sin leer{% else %}¡Lo tienes todo leído!{% endif %}</h1>
+    {% if total %}<p class="muted" style="margin-top:10px">Unas <b>{{ hours }} horas</b> de lectura{% if dropped_unread %} (sin contar {{ dropped_unread }} de series dropeadas){% endif %}.</p>{% endif %}
+  </div>
+  {% if total %}<a class="btn btn-accent btn-lg" href="?sugerir=1">🎲 ¿Qué leo ahora?</a>{% endif %}
+</div>
+
+{% if pick %}
+<section class="card card-pad pick rise">
+  {% with e=pick.entry %}
+  {% include "collection/_cover.html" with series=e.series %}
+  <div class="stack" style="--gap:8px">
+    <span class="eyebrow">Te toca</span>
+    <h2>{{ e.series.title }} {{ pick.next }}</h2>
+    <p class="muted small">{% if pick.started %}Ya la estás leyendo: sigue por el tomo {{ pick.next }}.{% else %}La tienes esperando: empieza por el tomo {{ pick.next }}.{% endif %}</p>
+    <div class="row">
+      <form method="post" action="{% url 'mark_read' e.pk pick.next %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'to_read' %}"><button class="btn btn-accent" type="submit">✓ Ya lo he leído</button></form>
+      <a class="btn btn-ghost" href="?sugerir=1">Otra sugerencia</a>
+    </div>
+  </div>
+  {% endwith %}
+</section>
+{% endif %}
+
+<div class="pile">
+  {% for g in groups %}
+  <article class="card pile-row rise" style="--i: {{ forloop.counter0 }}">
+    <a href="{% url 'series_detail' g.entry.pk %}">{% include "collection/_cover.html" with series=g.entry.series %}</a>
+    <div style="min-width:0">
+      <a href="{% url 'series_detail' g.entry.pk %}"><strong>{{ g.entry.series.title }}</strong></a>
+      <div class="small faint">{{ g.numbers|length }} sin leer{% if g.started %} · leyendo{% endif %} · tomos {{ g.numbers|join:", "|truncatechars:60 }}</div>
+    </div>
+    <form method="post" action="{% url 'mark_read' g.entry.pk g.next %}" style="margin-left:auto">{% csrf_token %}<input type="hidden" name="next" value="{% url 'to_read' %}"><button class="btn btn-sm" type="submit" title="Marcar el tomo {{ g.next }} como leído">✓ Leído el {{ g.next }}</button></form>
+  </article>
+  {% empty %}
+  <div class="card empty"><div class="kanji">読</div><h2>Pila vacía</h2><p>Todos los tomos que tienes están leídos. ¿Toca comprar más? <a href="{% url 'releases' %}">Mira las novedades</a>.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

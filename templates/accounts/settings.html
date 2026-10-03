@@ -29,6 +29,7 @@
     </div>
     {% include "_field.html" with field=form.show_prices %}
     {% include "_field.html" with field=form.show_notes %}
+    {% include "_field.html" with field=form.email_notifications %}
     <p class="small faint">Tus precios y comentarios siempre los ves tú. Estas opciones solo afectan a lo que ven los demás.</p>
     <div><button class="btn btn-accent" type="submit">Guardar ajustes</button></div>
   </section>
@@ -54,6 +55,16 @@
       <a class="btn btn-ghost" href="{% url 'export_data' 'json' %}">Descargar todo (JSON)</a>
     </div>
     <div><a class="btn btn-danger" href="{% url 'delete_account' %}">Borrar mi cuenta</a></div>
+  </section>
+  <section class="card card-pad stack rise" style="--i:4">
+    <h2>Sin conexión</h2>
+    <p class="muted small">Guarda tu colección en este dispositivo para consultarla en una librería sin cobertura (y no comprar repetidos). Se actualiza sola una vez al día; al cerrar sesión se borra.</p>
+    <div class="row"><button class="btn btn-ghost" type="button" data-save-offline>Guardar ahora para usar sin conexión</button><span class="small faint" data-offline-status></span></div>
+  </section>
+  <section class="card card-pad stack rise" style="--i:5">
+    <h2>Avisos</h2>
+    <p class="muted small">Te avisamos en la web (la campana) cuando sale un tomo nuevo de una serie que tienes y no has dropeado.</p>
+    <p class="small faint">El aviso por email se activa o desactiva arriba, en Privacidad.</p>
   </section>
 </div>
 {% endblock %}

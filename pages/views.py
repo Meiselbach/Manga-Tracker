@@ -49,3 +49,33 @@ def error_404(request, exception):
 
 def error_500(request):
     return render(request, "500.html", status=500)
+
+
+def service_worker(request):
+    """Serve the service worker from the site root so it can control every page."""
+    from django.conf import settings
+    from django.http import HttpResponse
+
+    js = (settings.BASE_DIR / "static" / "sw.js").read_text(encoding="utf-8")
+    response = HttpResponse(js, content_type="application/javascript; charset=utf-8")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+def offline(request):
+    return render(request, "pages/offline.html")
+
+
+def offline_urls(request):
+    """Pages to keep on the device for offline use: the user's own collection."""
+    from django.http import JsonResponse
+    from django.urls import reverse
+
+    from collection.models import UserSeries
+
+    if not request.user.is_authenticated:
+        return JsonResponse({"urls": []})
+    urls = [reverse("dashboard"), reverse("collection"), reverse("collection") + "?view=table", reverse("to_read"), reverse("wishlist")]
+    urls += [reverse("series_detail", args=[pk]) for pk in UserSeries.objects.filter(user=request.user).values_list("pk", flat=True)]
+    return JsonResponse({"urls": urls})

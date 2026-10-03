@@ -1,0 +1,12 @@
+Hola {{ user.name }},
+
+{% if items|length == 1 %}Hay un tomo nuevo de una serie que sigues:{% else %}Hay {{ items|length }} tomos nuevos de series que sigues:{% endif %}
+{% for n in items %}
+· {{ n.volume.title }}{% if n.volume.release_date %} — {{ n.volume.release_date|date:"j M Y" }}{% endif %}{% if n.volume.shop_url %}
+  {{ n.volume.shop_url }}{% endif %}
+{% endfor %}
+Míralos en tu cuenta: {{ SITE_URL }}/avisos/
+
+Si no quieres estos emails, desactívalos en Ajustes: {{ SITE_URL }}/cuenta/ajustes/
+
+— MangaShelf

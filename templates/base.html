@@ -34,7 +34,8 @@
   {% if PLAUSIBLE_DOMAIN %}<script defer data-domain="{{ PLAUSIBLE_DOMAIN }}" src="https://plausible.io/js/script.js"></script>{% endif %}
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-auth="{% if user.is_authenticated %}1{% else %}0{% endif %}">
+  <div id="offline-banner" class="offline-banner" hidden>Sin conexión · estás viendo la copia guardada de tu colección (solo lectura)</div>
   {% with path=request.path %}
   <header class="topbar">
     <div class="wrap">
@@ -51,6 +52,10 @@
       {% endif %}
       <div class="actions">
         {% if user.is_authenticated %}
+        <a class="icon-btn bell" href="{% url 'notifications' %}" title="Avisos de tomos nuevos" aria-label="Avisos{% if unread_notifications %}: {{ unread_notifications }} sin leer{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+          {% if unread_notifications %}<span class="bell-count">{{ unread_notifications }}</span>{% endif %}
+        </a>
         <a class="btn btn-accent btn-sm add-btn" href="{% url 'series_add' %}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Añadir serie
         </a>
@@ -68,13 +73,15 @@
             <hr>
             <a href="{% url 'profile' user.username %}">Mi perfil público</a>
             <a href="{% url 'scan' %}">Escanear tomos</a>
+            <a href="{% url 'to_read' %}">Pendientes de leer</a>
+            <a href="{% url 'year_review' %}">Mi año en manga</a>
             <a href="{% url 'wishlist' %}">Lista de deseos</a>
             <a href="{% url 'statistics' %}">Estadísticas</a>
             <a href="{% url 'import_upload' %}">Importar Excel</a>
             <a href="{% url 'settings' %}">Ajustes y privacidad</a>
             {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
             <hr>
-            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Cerrar sesión</button></form>
+            <form method="post" action="{% url 'logout' %}" data-logout>{% csrf_token %}<button type="submit">Cerrar sesión</button></form>
           </div>
         </details>
         {% else %}

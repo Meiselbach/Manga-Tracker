@@ -59,6 +59,7 @@ Público objetivo: coleccionistas en España (luego mundo hispanohablante, luego
 | Calendario de novedades (`/novedades/`), lista de deseos con prioridad (`/deseos/`) | ✅ Hecho |
 | Opiniones con estrellas, fichas de autor (`/autor/<nombre>/`), Descubre (`/descubre/`) | ✅ Hecho |
 | Estadísticas (`/estadisticas/`), «Qué leen tus amigos», tarjeta para compartir (`/u/<usuario>/tarjeta.png`) | ✅ Hecho |
+| Pila de pendientes (`/pendientes/`), avisos de tomos nuevos (`/avisos/` + email), Mi año en manga (`/mi-ano/`), modo sin conexión (service worker) | ✅ Hecho |
 | Login con Google (django-allauth) | ✅ Hecho; se activa con `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` |
 | Verificación de email, recuperar/cambiar contraseña, límite de intentos de login | ✅ Hecho |
 | Exportar colección (Excel con fórmulas, CSV, JSON) y borrar cuenta (RGPD) | ✅ Hecho |
@@ -246,6 +247,12 @@ Todas las series con tomos de editorial, buscables y filtrables, con portada y "
 - **Estadísticas**: tomos y gasto por mes (según `Volume.created_at` o fecha de compra), editoriales, dinero, mangakas, año de publicación, demografía, series activas. Barras de un solo color con valor y tooltip, y vista de tabla.
 - **Actividad de amigos**: se genera sola a partir de `Volume.created_at` y `Volume.read_on` (se rellena al marcar «leído») y de las opiniones; respeta `can_view_collection`.
 - **Tarjeta para compartir**: PNG 1080×1350 con Pillow (6 portadas, sello 完, cifras; precios solo si `show_prices`). Caché 1 h. Es también la imagen de vista previa del perfil. En producción, las fuentes de Windows no existen: copiar `georgia*.ttf`/una fuente CJK a `static/fonts/` o usar otras libres.
+
+### 7.9 Pendientes, avisos, resumen anual y sin conexión
+- **Pendientes** (`features.to_read`): tomos tuyos sin leer, excluyendo series dropeadas; primero las series que ya estás leyendo. «¿Qué leo ahora?» sugiere el siguiente tomo; ~40 min por tomo para las horas.
+- **Avisos** (`collection/notify.py`, modelo `Notification`): tras cada `import_catalog`, por cada tomo nuevo (edición normal) de una serie que ya tenía catálogo, se avisa a quien la tiene y no la ha dropeado ni tiene ese tomo. La primera importación de una editorial no avisa (evita miles de avisos). Campana con contador; email resumen si `User.email_notifications` (Ajustes). Programar `import_catalog all` (p. ej. diario) en producción hace que lleguen.
+- **Mi año en manga** (`features.year_summary`, `collection/year_card.py`): tomos añadidos/leídos/gasto del año (fecha de compra o de alta), series empezadas/completadas, mangaka/editorial/mes/serie destacada, favorita por estrellas, gráfico mensual e imagen 1080×1920 para historias. En enero muestra el año anterior.
+- **Sin conexión** (`static/sw.js`, servido en `/sw.js`): red primero para páginas (guarda copia), caché para estáticos, portadas con *stale-while-revalidate* (máx. 500). Con sesión iniciada guarda una vez al día `offline/urls.json` (panel, colección, pendientes, deseos y cada serie tuya); botón manual en Ajustes. Sin conexión: banner y formularios bloqueados (solo lectura). Al cerrar sesión se borran las copias.
 
 ## 8. El catálogo de editoriales (importadores)
 

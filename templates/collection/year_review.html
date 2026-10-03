@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Mi {{ s.year }} en manga{% endblock %}
+{% block content %}
+<div class="year-hero rise">
+  <span class="eyebrow">Tu año en manga</span>
+  <h1 class="year-num">{{ s.year }}</h1>
+  <div class="row" style="margin-top:14px">
+    {% for y in years %}<a class="chip{% if y == s.year %} on{% endif %}" href="{% url 'year_review_year' y %}">{{ y }}</a>{% endfor %}
+  </div>
+</div>
+
+{% if not s.added and not s.read %}
+<div class="card empty"><div class="kanji">年</div><h2>Aún no hay nada de {{ s.year }}</h2>
+<p>Tu resumen se va llenando a medida que añades y lees tomos durante el año. (Lo importado de un Excel cuenta en el mes de la importación.)</p></div>
+{% else %}
+<div class="year-grid">
+  <section class="card year-stat rise" style="--i:1"><span class="big">{{ s.added }}</span><span>tomos nuevos en tu estantería</span></section>
+  <section class="card year-stat rise" style="--i:2"><span class="big">{{ s.read }}</span><span>tomos leídos · unas {{ s.hours }} horas de lectura</span></section>
+  <section class="card year-stat rise" style="--i:3"><span class="big">{{ s.series_completed|length }}</span><span>series completadas 完</span></section>
+  <section class="card year-stat rise" style="--i:4"><span class="big">{{ s.series_started|length }}</span><span>series empezadas</span></section>
+  <section class="card year-stat accent rise" style="--i:5"><span class="big">{{ s.spent|euro:0 }}</span><span>invertidos en manga</span></section>
+  {% if s.top_month %}<section class="card year-stat rise" style="--i:6"><span class="big cap">{{ s.top_month.0 }}</span><span>tu mes más comprador ({{ s.top_month.1 }} tomos)</span></section>{% endif %}
+</div>
+
+<div class="grid-2" style="margin-top:20px">
+  <section class="card card-pad rise" style="--i:7">
+    <div class="section-title"><h2>Lo más destacado</h2></div>
+    <dl class="facts">
+      {% if s.top_author %}<dt>Mangaka del año</dt><dd><a href="{% url 'author' s.top_author.0 %}">{{ s.top_author.0 }}</a> <span class="faint">({{ s.top_author.1 }} tomos)</span></dd>{% endif %}
+      {% if s.top_publisher %}<dt>Editorial del año</dt><dd>{{ s.top_publisher.0 }} <span class="faint">({{ s.top_publisher.1 }} tomos)</span></dd>{% endif %}
+      {% if s.top_read %}<dt>Serie más leída</dt><dd><a href="{% url 'series_detail' s.top_read.0.pk %}">{{ s.top_read.0.series.title }}</a> <span class="faint">({{ s.top_read.1 }} tomos)</span></dd>{% endif %}
+      {% if s.favorite %}<dt>Tu favorita</dt><dd>{{ s.favorite.series.title }} <span class="stars"><span class="on">{% for i in "12345" %}{% if forloop.counter <= s.favorite.rating %}★{% endif %}{% endfor %}</span></span></dd>{% endif %}
+      {% if s.first %}<dt>Primera compra</dt><dd>{{ s.first.1.series.title }} {{ s.first.2.number }} <span class="faint">· {{ s.first.0|date:"j M" }}</span></dd>{% endif %}
+      {% if s.last %}<dt>Última compra</dt><dd>{{ s.last.1.series.title }} {{ s.last.2.number }} <span class="faint">· {{ s.last.0|date:"j M" }}</span></dd>{% endif %}
+    </dl>
+  </section>
+  <section class="card card-pad rise" style="--i:8">
+    <div class="section-title"><h2>Tomos por mes</h2></div>
+    <div class="columns" role="img" aria-label="Tomos añadidos cada mes de {{ s.year }}">
+      {% for label, count, pct in s.monthly %}<div class="col" title="{{ label|capfirst }}: {{ count }} tomo{{ count|pluralize }}"><span class="col-value">{% if count %}{{ count }}{% endif %}</span><span class="col-bar accent" style="height: {{ pct }}%"></span><span class="col-label">{{ label }}</span></div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+{% if s.series_completed %}
+<section style="margin-top:30px">
+  <div class="section-title"><h2>Completadas en {{ s.year }}</h2></div>
+  <div class="shelf">{% for e in s.series_completed %}<a class="s-card" href="{% url 'series_detail' e.pk %}">{% include "collection/_cover.html" with series=e.series completed=True %}<div class="meta"><div class="title">{{ e.series.title }}</div></div></a>{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="card card-pad rise share-year" style="margin-top:30px">
+  <img src="{% url 'year_review_image' s.year %}" alt="Imagen de mi {{ s.year }} en manga" loading="lazy">
+  <div class="stack">
+    <h2>Compártelo</h2>
+    <p class="muted">Una imagen en formato historia (9:16) para Instagram, TikTok o WhatsApp.</p>
+    <div><a class="btn btn-accent" href="{% url 'year_review_image' s.year %}?descargar=1">Descargar imagen</a></div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

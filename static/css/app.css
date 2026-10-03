@@ -961,3 +961,30 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 .share-modal { width: min(520px, calc(100vw - 32px)); }
 .share-preview { width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); aspect-ratio: 4 / 5; object-fit: cover; }
 .meta-line a { color: inherit; }
+
+/* --- Pile, notifications, year in review, offline -------------------------------------- */
+.pile { display: grid; gap: 10px; }
+.pile-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex-wrap: wrap; }
+.pile-row .cover { width: 46px; border-radius: 3px 5px 5px 3px; }
+.pile-row .cover > span { display: none; }
+.pick { display: grid; grid-template-columns: 120px 1fr; gap: 22px; align-items: center; margin-bottom: 24px; border-color: var(--accent); }
+.wish.is-new { border-color: var(--accent); }
+.bell { position: relative; }
+.bell-count { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.year-hero { margin-bottom: 26px; }
+.year-num { font-size: clamp(80px, 16vw, 180px); line-height: .9; color: var(--accent); letter-spacing: -.05em; font-variation-settings: "opsz" 144, "SOFT" 50; }
+.year-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 860px) { .year-grid { grid-template-columns: 1fr 1fr; } }
+.year-stat { display: grid; gap: 6px; padding: 22px; }
+.year-stat .big { font-family: var(--font-display); font-size: clamp(38px, 5vw, 60px); font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.year-stat .cap { text-transform: capitalize; font-size: clamp(30px, 4vw, 46px); }
+.year-stat span:last-child { color: var(--ink-2); }
+.year-stat.accent .big { color: var(--accent); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0; }
+.facts dt { color: var(--ink-3); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; padding-top: 2px; }
+.facts dd { margin: 0; font-weight: 600; }
+.share-year { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: center; }
+.share-year img { width: 100%; border-radius: 12px; aspect-ratio: 9 / 16; object-fit: cover; background: var(--surface-2); }
+@media (max-width: 600px) { .share-year { grid-template-columns: 1fr; } .share-year img { max-width: 240px; } }
+.offline-banner { position: sticky; top: 0; z-index: 40; padding: 8px 16px; background: var(--amber); color: #1d1b17; text-align: center; font-size: 13px; font-weight: 600; }
+.is-offline .add-btn, .is-offline .tab-add, .is-offline .vol-cell .edit { opacity: .4; pointer-events: none; }
