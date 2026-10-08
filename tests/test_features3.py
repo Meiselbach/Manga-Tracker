@@ -135,3 +135,9 @@ class TestGiftList:
 
     def test_unknown_token_is_404(self, client):
         assert client.get(reverse("gift_list", args=["nope"])).status_code == 404
+
+
+def test_donation_link_only_when_configured(client, settings):
+    assert "Invítame a un tomo" not in client.get("/").content.decode()
+    settings.DONATION_URL = "https://ko-fi.com/ejemplo"
+    assert "https://ko-fi.com/ejemplo" in client.get("/").content.decode()

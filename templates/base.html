@@ -103,6 +103,7 @@
     <div class="wrap">
       <span>© 2026 MangaShelf · Hecho por un coleccionista para coleccionistas</span>
       <nav>
+        {% if DONATION_URL %}<a href="{{ DONATION_URL }}" target="_blank" rel="noopener">Invítame a un tomo ↗</a>{% endif %}
         <a href="{% url 'feedback' %}?url={{ request.path|urlencode }}">Sugerencias</a>
         <a href="{% url 'legal' 'aviso-legal' %}">Aviso legal</a>
         <a href="{% url 'legal' 'privacidad' %}">Privacidad</a>

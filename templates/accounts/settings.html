@@ -81,5 +81,12 @@
     <p class="muted small">Te avisamos en la web (la campana) cuando sale un tomo nuevo de una serie que tienes y no has dropeado.</p>
     <p class="small faint">El aviso por email se activa o desactiva arriba, en Privacidad.</p>
   </section>
+  {% if DONATION_URL %}
+  <section class="card card-pad stack rise" style="--i:6">
+    <h2>Apoya el proyecto</h2>
+    <p class="muted small">MangaShelf es gratis y lo hace un coleccionista en su tiempo libre. Si te es útil, puedes invitarme a un tomo: ayuda a pagar el servidor.</p>
+    <div><a class="btn btn-ghost" href="{{ DONATION_URL }}" target="_blank" rel="noopener">Invítame a un tomo ↗</a></div>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}
