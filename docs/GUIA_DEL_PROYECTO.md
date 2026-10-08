@@ -254,6 +254,20 @@ Todas las series con tomos de editorial, buscables y filtrables, con portada y "
 - **Mi año en manga** (`features.year_summary`, `collection/year_card.py`): tomos añadidos/leídos/gasto del año (fecha de compra o de alta), series empezadas/completadas, mangaka/editorial/mes/serie destacada, favorita por estrellas, gráfico mensual e imagen 1080×1920 para historias. En enero muestra el año anterior.
 - **Sin conexión** (`static/sw.js`, servido en `/sw.js`): red primero para páginas (guarda copia), caché para estáticos, portadas con *stale-while-revalidate* (máx. 500). Con sesión iniciada guarda una vez al día `offline/urls.json` (panel, colección, pendientes, deseos y cada serie tuya); botón manual en Ajustes. Sin conexión: banner y formularios bloqueados (solo lectura). Al cerrar sesión se borran las copias.
 
+### 7.10 Alta de ISBN desconocidos, lista de regalos, CSV, presupuesto y donaciones
+- **ISBN que no está en el catálogo** (`collection/isbn_sources.py`, `features.isbn_create`): el escáner busca en Google Books (fiable con `GOOGLE_BOOKS_API_KEY`; sin clave la cuota compartida suele agotarse) y, si falla, en Open Library. Rellena serie, tomo (con `split_title`), mangaka, editorial, año y portada; el usuario confirma y el tomo entra en el catálogo con `source="user"` y en su colección. Resultado en caché un día. Los ficheros de la BNE (`data/bne/`) no se usan: casi solo tienen el ISBN de la obra completa, no el de cada tomo.
+- **Lista de regalos** (`features.wishlist_share`, `gift_list`, `gift_reserve`): enlace secreto `/regalos/<token>/` a tu lista de deseos, sin necesidad de cuenta. Quien regala apunta el tomo (con nombre opcional) para no repetir; el dueño nunca ve las reservas. «Dejar de compartir» invalida el enlace y borra las reservas. No se indexa (`noindex`) ni se guarda para modo sin conexión.
+- **Importar CSV** (`importer.parse_workbook`): además de .xlsx, acepta .csv con `;` o `,` (UTF-8 o Windows-1252). Con la columna `TOMOS QUE TENGO` (la de nuestra exportación) usa la lista exacta de tomos.
+- **Presupuesto mensual** (`collection/budget.py`, `User.monthly_budget`): tarjeta en el panel con lo gastado este mes (fecha de compra o de alta), lo que sale este mes de tus series activas y aviso si te pasarías.
+- **Donaciones**: si existe `DONATION_URL` (p. ej. Ko-fi), aparece «Invítame a un tomo» en el pie y en Ajustes.
+
+### 7.11 Comunidad (código en `social/`)
+- **Afinidad** (`social/affinity.py`): % de parecido entre colecciones (obras en común aunque sea otra edición, mangakas en común y notas parecidas en las series que ambos puntuaron). En la lista de amigos y en el perfil, con «X te recomienda» (sus favoritas que tú no tienes). Solo se calcula si puedes ver su colección.
+- **Seguir mangakas** (`AuthorFollow`, `notify.notify_followed_authors`): botón en la página de autor. Tras cada importación, avisa de lanzamientos recientes o próximos (≤60 días atrás) de ese autor en series que aún no tienes.
+- **Bloquear y denunciar** (`Block`, `Report`): bloquear oculta tu perfil a esa persona (404), rompe la amistad, impide solicitudes y oculta sus reseñas y mensajes. Las denuncias se revisan en el admin (Social → Reports). Obligatorio antes de abrir contenido de usuarios (DSA).
+- **Club MangaShelf** (`social/club.py`, `ClubPick`): una lectura al mes elegida en el admin (tomo único o serie de 3 tomos como máximo). Apuntarse, marcar «terminado» y un chat que se abre la última semana del mes solo para quien lo ha terminado (sin spoilers). Mensajes ocultables desde el admin.
+- **Fotos de compras** (`social/posts.py`, `PurchasePost`): foto con nota y serie opcional, en la página de Amigos y en el perfil, con «me gusta». Se reescala (máx. 1600 px), se reconvierte a JPEG sin EXIF (sin GPS) y respeta la privacidad de la colección. Se guardan en `MEDIA_ROOT`: en producción hace falta un disco persistente o un almacenamiento de objetos (Cloudflare R2 con `django-storages`).
+
 ## 8. El catálogo de editoriales (importadores)
 
 ### 8.1 Por qué existe
@@ -364,6 +378,9 @@ DEFAULT_FROM_EMAIL="MangaShelf <hola@tudominio.com>"
 GOOGLE_CLIENT_ID=…  GOOGLE_CLIENT_SECRET=…        # opcional: botón «Continuar con Google»
 SENTRY_DSN=…                                      # opcional: aviso de errores
 PLAUSIBLE_DOMAIN=mangashelf.example.com           # opcional: estadísticas sin cookies
+GOOGLE_BOOKS_API_KEY=…                            # opcional pero recomendable: alta de ISBN desconocidos
+DONATION_URL=https://ko-fi.com/…                  # opcional: enlace «Invítame a un tomo»
+MEDIA_ROOT=/data/media                            # fotos de usuarios: ruta en un disco persistente
 ```
 
 **Google**: en Google Cloud Console → APIs y servicios → Credenciales → *ID de cliente de OAuth* (aplicación web). URI de redirección autorizada: `<SITE_URL>/cuenta/social/google/login/callback/`. Pantalla de consentimiento en modo «Producción» con el email de contacto y los enlaces a `/legal/privacidad/`.
