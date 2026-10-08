@@ -739,7 +739,7 @@ def month_summary(user, year: int, month: int) -> dict:
         "favorite": favorite,
         "covers": covers[:24],
         # For the shareable image (same layout as the yearly one)
-        "heading": "Mi mes en manga",
+        "heading": f"Mi mes en manga · {year}",
         "big_label": MONTHS[month - 1][:3].upper(),
         "top_month": None,
     }
