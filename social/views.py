@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -12,7 +13,7 @@ from collection.views import build_dashboard_context, list_context, series_conte
 
 from .activity import friends_activity, friends_reading_now
 from .affinity import affinity
-from .models import Friendship, can_view_collection, friends_of
+from .models import Block, Friendship, Report, blocked_ids, can_view_collection, friends_of, is_blocked
 
 User = get_user_model()
 
@@ -46,6 +47,7 @@ def friends(request):
         found = (
             User.objects.filter(Q(username__icontains=q) | Q(display_name__icontains=q))
             .exclude(pk=request.user.pk)
+            .exclude(pk__in=blocked_ids(request.user))
             .order_by("username")[:12]
         )
         results = [(u, relationship(request.user, u)[0]) for u in found]
@@ -81,6 +83,9 @@ def _back(request, fallback="friends"):
 def friend_request(request, username):
     other = get_object_or_404(User, username=username)
     state, link = relationship(request.user, other)
+    if is_blocked(request.user, other):
+        messages.error(request, "No puedes enviar una solicitud a esta persona.")
+        return _back(request)
     if state == "none":
         Friendship.objects.create(from_user=request.user, to_user=other)
         messages.success(request, f"Solicitud enviada a {other.name}.")
@@ -114,8 +119,11 @@ def friend_remove(request, username):
 
 def profile(request, username):
     owner = get_object_or_404(User, username=username)
+    if request.user.is_authenticated and Block.objects.filter(user=owner, blocked=request.user).exists():
+        raise Http404  # blocked: as if the profile didn't exist
     state, link = relationship(request.user, owner)
     ctx = {"owner": owner, "state": state, "link": link, "readonly": state != "self"}
+    ctx["i_blocked"] = request.user.is_authenticated and Block.objects.filter(user=request.user, blocked=owner).exists()
     ctx["can_view"] = can_view_collection(request.user, owner)
     if ctx["can_view"]:
         summaries = [summarize(e) for e in user_collection(owner)]
@@ -170,3 +178,40 @@ def share_card(request, username):
     if request.GET.get("descargar"):
         response["Content-Disposition"] = f'attachment; filename="mangashelf-{owner.username}.png"'
     return response
+
+
+@login_required
+@require_POST
+def block_toggle(request, username):
+    other = get_object_or_404(User, username=username)
+    if other == request.user:
+        return redirect("profile", username=username)
+    block = Block.objects.filter(user=request.user, blocked=other).first()
+    if block:
+        block.delete()
+        messages.info(request, f"Has desbloqueado a {other.name}.")
+    else:
+        Block.objects.create(user=request.user, blocked=other)
+        Friendship.objects.between(request.user, other).delete()
+        messages.success(request, f"Has bloqueado a {other.name}. Ya no puede ver tu perfil ni escribirte.")
+    return redirect("profile", username=username)
+
+
+@login_required
+def report(request, username):
+    target = get_object_or_404(User, username=username)
+    if target == request.user:
+        return redirect("profile", username=username)
+    if request.method == "POST":
+        reason = request.POST.get("reason")
+        Report.objects.create(
+            reporter=request.user,
+            target=target,
+            what=request.POST.get("what", "")[:200],
+            reason=reason if reason in Report.Reason.values else Report.Reason.OTHER,
+            details=request.POST.get("details", "")[:1000],
+        )
+        messages.success(request, "Gracias: revisaremos la denuncia. Si no quieres verle, también puedes bloquearle.")
+        return redirect("profile", username=username)
+    what = request.GET.get("que", f"Perfil de @{target.username}")[:200]
+    return render(request, "social/report.html", {"target": target, "what": what, "reasons": Report.Reason.choices})

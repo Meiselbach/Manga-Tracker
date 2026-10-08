@@ -17,8 +17,19 @@
     {% if state == "self" %}
     <button class="btn btn-accent btn-sm" type="button" onclick="document.getElementById('share').showModal()">⇪ Compartir mi estantería</button>
     <a class="btn btn-ghost btn-sm" href="{% url 'settings' %}">Privacidad: {{ owner.get_visibility_display }}</a>
+    {% elif i_blocked %}
+    <form method="post" action="{% url 'block_toggle' owner.username %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Desbloquear</button></form>
     {% else %}
     {% include "social/_friend_button.html" with other=owner %}
+    {% endif %}
+    {% if user.is_authenticated and state != "self" %}
+    <details class="menu more-menu">
+      <summary class="btn btn-ghost btn-sm" aria-label="Más opciones">···</summary>
+      <div class="menu-panel">
+        <a href="{% url 'report' owner.username %}">Denunciar</a>
+        {% if not i_blocked %}<form method="post" action="{% url 'block_toggle' owner.username %}">{% csrf_token %}<button type="submit">Bloquear a {{ owner.name }}</button></form>{% endif %}
+      </div>
+    </details>
     {% endif %}
   </div>
 </div>

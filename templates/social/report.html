@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Denunciar{% endblock %}
+{% block content %}
+<div class="auth">
+  <form method="post" class="card card-pad stack rise">
+    {% csrf_token %}
+    <div><span class="eyebrow">Denunciar</span><h1 style="margin-top:6px">{{ target.name }}</h1></div>
+    <p class="muted small">Lo revisamos a mano. La persona denunciada no sabrá que has sido tú.</p>
+    <div class="field"><label for="r-what">Qué</label><input id="r-what" type="text" name="what" value="{{ what }}" maxlength="200"></div>
+    <div class="field"><span class="label">Motivo</span>
+      {% for value, label in reasons %}<label class="check"><input type="radio" name="reason" value="{{ value }}"{% if forloop.first %} checked{% endif %}> <span>{{ label }}</span></label>{% endfor %}
+    </div>
+    <div class="field"><label for="r-details">Detalles (opcional)</label><textarea id="r-details" name="details" maxlength="1000"></textarea></div>
+    <div class="row"><button class="btn btn-accent" type="submit">Enviar denuncia</button><a class="btn btn-ghost" href="{% url 'profile' target.username %}">Cancelar</a></div>
+  </form>
+</div>
+{% endblock %}

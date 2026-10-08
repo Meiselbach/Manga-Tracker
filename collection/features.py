@@ -315,7 +315,9 @@ def review_save(request, series_pk):
 
 
 def review_context(user, series):
-    reviews = list(series.reviews.select_related("user").order_by("-updated_at")[:30])
+    from social.models import blocked_ids
+
+    reviews = list(series.reviews.exclude(user_id__in=blocked_ids(user)).select_related("user").order_by("-updated_at")[:30])
     agg = series.reviews.aggregate(avg=Avg("rating"), n=Count("id"))
     return {
         "reviews": reviews,
