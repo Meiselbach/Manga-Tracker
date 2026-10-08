@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 from .catalog.base import get_publisher, isbn13, variant_rank
 from .forms import UnknownIsbnForm
 from .isbn_sources import lookup_isbn
-from .models import CatalogVolume, Notification, Publisher, Review, Series, UserSeries, Volume, Wish
+from .models import AuthorFollow, CatalogVolume, Notification, Publisher, Review, Series, UserSeries, Volume, Wish
 from .stats import collection_stats, summarize, user_collection
 
 
@@ -352,8 +352,31 @@ def author(request, name):
     return render(
         request,
         "collection/author.html",
-        {"name": name, "series": series, "owned_count": len(mine), "publishers": sorted({s.publisher.name for s in series if s.publisher})},
+        {
+            "name": name,
+            "series": series,
+            "owned_count": len(mine),
+            "publishers": sorted({s.publisher.name for s in series if s.publisher}),
+            "following": AuthorFollow.objects.filter(user=request.user, key=key).exists(),
+        },
     )
+
+
+@login_required
+@require_POST
+def author_follow(request, name):
+    name = " ".join(name.split())[:120]
+    if len(name) < 2:
+        raise Http404
+    key = name.lower()
+    follow = AuthorFollow.objects.filter(user=request.user, key=key).first()
+    if follow:
+        follow.delete()
+        messages.info(request, f"Ya no sigues a {name}.")
+    else:
+        AuthorFollow.objects.create(user=request.user, name=name, key=key)
+        messages.success(request, f"Sigues a {name}: te avisaremos cuando salga algo nuevo suyo en España.")
+    return redirect("author", name=name)
 
 
 # --- Discover -----------------------------------------------------------------------------------------

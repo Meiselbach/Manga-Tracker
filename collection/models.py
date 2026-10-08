@@ -208,6 +208,7 @@ class Notification(models.Model):
 
     class Kind(models.TextChoices):
         NEW_VOLUME = "new_volume", "Nuevo tomo"
+        NEW_BY_AUTHOR = "new_by_author", "Novedad de un mangaka que sigues"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.NEW_VOLUME)
@@ -222,3 +223,19 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.volume}"
+
+
+class AuthorFollow(models.Model):
+    """«Seguir mangaka»: notify me when something new by this author comes out in Spain."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="followed_authors")
+    name = models.CharField("mangaka", max_length=120)
+    key = models.CharField(max_length=120)  # lower-case name, for matching
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["user", "key"], name="unique_author_follow")]
+
+    def __str__(self):
+        return f"{self.user} → {self.name}"

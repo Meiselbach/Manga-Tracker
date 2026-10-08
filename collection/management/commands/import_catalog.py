@@ -11,7 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from collection.catalog.base import Http, ingest
 from collection.catalog.sources import SOURCES
-from collection.notify import notify_new_volumes, send_email_digests
+from collection.notify import notify_followed_authors, notify_new_volumes, send_email_digests
 
 
 class Command(BaseCommand):
@@ -41,6 +41,7 @@ class Command(BaseCommand):
             stats = ingest(src, products)
             self.stdout.write(self.style.SUCCESS(f"  {stats}"))
             notified = notify_new_volumes(stats.new_volume_ids, previously_known_series=stats.previously_known_series)
+            notified += notify_followed_authors(stats.new_volume_ids)
             if notified:
                 self.stdout.write(f"  {notified} avisos de tomos nuevos")
         if not dry_run and (sent := send_email_digests()):

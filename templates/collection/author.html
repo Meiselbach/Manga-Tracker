@@ -7,7 +7,11 @@
     <h1>{{ name }}</h1>
     <p class="muted" style="margin-top:10px">{{ series|length }} obra{{ series|length|pluralize }} publicada{{ series|length|pluralize }} en España{% if publishers %} ({{ publishers|join:", " }}){% endif %} · tienes {{ owned_count }}.</p>
   </div>
+  <form method="post" action="{% url 'author_follow' name %}">{% csrf_token %}
+    {% if following %}<button class="btn btn-ghost" type="submit" title="Dejar de seguir">✓ Siguiendo</button>{% else %}<button class="btn btn-accent" type="submit">Seguir a {{ name }}</button>{% endif %}
+  </form>
 </div>
+{% if not following %}<p class="small faint" style="margin:-8px 0 18px">Síguele y te avisamos cuando salga en España algo nuevo suyo.</p>{% endif %}
 <div class="shelf">
   {% for series in series %}
   <a class="s-card rise" style="--i: {{ forloop.counter0 }}" href="{% if series.entry %}{% url 'series_detail' series.entry.pk %}{% else %}{% url 'catalog_series' series.pk %}{% endif %}">

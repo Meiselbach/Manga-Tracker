@@ -28,6 +28,7 @@ urlpatterns = [
     path("regalos/<str:token>/", features.gift_list, name="gift_list"),
     path("regalos/<str:token>/<int:pk>/", features.gift_reserve, name="gift_reserve"),
     path("opinion/<int:series_pk>/", features.review_save, name="review_save"),
+    path("seguir-mangaka/<path:name>/", features.author_follow, name="author_follow"),
     path("autor/<path:name>/", features.author, name="author"),
     path("descubre/", features.discover, name="discover"),
     path("estadisticas/", features.statistics, name="statistics"),
