@@ -11,7 +11,7 @@
     <span class="eyebrow">@{{ owner.username }}{% if state == "self" %} · este eres tú{% endif %}</span>
     <h1 style="margin-top:6px">{{ owner.name }}</h1>
     {% if owner.bio %}<p class="muted" style="margin-top:6px">{{ owner.bio }}</p>{% endif %}
-    {% if in_common %}<p class="small" style="margin-top:8px; color: var(--accent)">Tenéis {{ in_common }} series en común</p>{% endif %}
+    {% if affinity %}<p class="small" style="margin-top:8px"><b class="affinity-pct">{{ affinity.percent }} %</b> de afinidad · {{ affinity.common_series }} serie{{ affinity.common_series|pluralize }} en común{% if affinity.common_authors %} · os gusta {{ affinity.common_authors|join:", " }}{% endif %}</p>{% endif %}
   </div>
   <div class="row">
     {% if state == "self" %}
@@ -32,6 +32,16 @@
 {% elif not total_count %}
 <div class="card empty rise"><div class="kanji">空</div><h2>Estantería vacía</h2><p>{{ owner.name }} todavía no ha añadido ninguna serie.</p></div>
 {% else %}
+{% if affinity.suggestions %}
+<section class="card card-pad rise" style="margin-bottom:24px">
+  <div class="section-title"><h2>{{ owner.name }} te recomienda</h2><span class="small faint">Sus favoritas que tú no tienes</span></div>
+  <div class="suggest">
+    {% for series, rating in affinity.suggestions %}
+    <a href="{% url 'catalog_series' series.pk %}">{% if series.cover_url %}<img class="cover" src="{{ series.cover_url|thumb:120 }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}<span><strong>{{ series.title }}</strong><span class="small faint">{% if rating %}{{ rating }}/5{% else %}Completada{% endif %}{% if series.publisher %} · {{ series.publisher.name }}{% endif %}</span></span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% include "collection/_stats_panel.html" %}
 <section style="margin-top:36px">
   <div class="section-title"><h2>Colección</h2></div>

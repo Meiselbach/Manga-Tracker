@@ -11,6 +11,7 @@ from collection.features import review_context
 from collection.views import build_dashboard_context, list_context, series_context
 
 from .activity import friends_activity, friends_reading_now
+from .affinity import affinity
 from .models import Friendship, can_view_collection, friends_of
 
 User = get_user_model()
@@ -55,13 +56,19 @@ def friends(request):
         {
             "q": q,
             "results": results,
-            "friends": _with_volume_counts(friends_of(request.user)),
+            "friends": _with_affinity(request.user, _with_volume_counts(friends_of(request.user))),
             "received": pending.filter(to_user=request.user).select_related("from_user"),
             "activity": friends_activity(request.user, limit=20),
             "reading_now": friends_reading_now(request.user),
             "sent": pending.filter(from_user=request.user).select_related("to_user"),
         },
     )
+
+
+def _with_affinity(user, friends):
+    for f in friends:  # only when they let you see their collection
+        f.affinity = affinity(user, f, suggestions=0).percent if can_view_collection(user, f) else None
+    return friends
 
 
 def _back(request, fallback="friends"):
@@ -116,8 +123,7 @@ def profile(request, username):
         ctx.update(list_context(request, summaries))
         ctx["show_prices"] = state == "self" or owner.show_prices
         if request.user.is_authenticated and state != "self":
-            mine = set(UserSeries.objects.filter(user=request.user).values_list("series_id", flat=True))
-            ctx["in_common"] = sum(1 for s in summaries if s.series.pk in mine)
+            ctx["affinity"] = affinity(request.user, owner)
     return render(request, "social/profile.html", ctx)
 
 

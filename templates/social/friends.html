@@ -64,7 +64,7 @@
     {% for other in friends %}
     <a class="card person rise" style="--i: {{ forloop.counter0 }}; text-decoration:none" href="{% url 'profile' other.username %}">
       <span class="avatar" style="--h: {{ other.hue }}">{{ other.initials }}</span>
-      <div class="who"><strong>{{ other.name }}</strong><div class="s">{{ other.series_total }} series · {{ other.volumes_total }} tomos</div></div>
+      <div class="who"><strong>{{ other.name }}</strong><div class="s">{{ other.series_total }} series · {{ other.volumes_total }} tomos{% if other.affinity is not None %} · <b class="affinity-pct">{{ other.affinity }} %</b> afinidad{% endif %}</div></div>
       <span class="faint">→</span>
     </a>
     {% endfor %}

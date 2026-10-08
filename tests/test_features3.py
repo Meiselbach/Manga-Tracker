@@ -165,3 +165,32 @@ class TestCsvImport:
         self.upload(client, "mangashelf-luffy.csv", csv_text.encode("utf-8-sig"))
         row = client.session["import_rows"][0]
         assert row["owned_spec"] == "2, 5, 7" and row["read_spec"] == "2"
+
+
+class TestAffinity:
+    def test_similar_collections_score_higher_and_suggest_favourites(self, client, user, other, django_user_model):
+        from collection.models import Review
+        from social.affinity import affinity
+        from social.models import Friendship
+
+        def own(u, title, author="", status="in_progress"):
+            s = Series.objects.get_or_create(title=title, defaults={"author": author})[0]
+            return UserSeries.objects.create(user=u, series=s, status=status)
+
+        for t, a in (("Monster", "Naoki Urasawa"), ("Pluto", "Naoki Urasawa"), ("Berserk", "Kentaro Miura")):
+            own(user, t, a)
+            own(other, t, a)
+        own(other, "Vagabond", "Takehiko Inoue", status="completed")
+        Review.objects.create(user=other, series=Series.objects.get(title="Vagabond"), rating=5)
+        stranger = django_user_model.objects.create_user("sanji-test", password="x-pass-1234")
+        own(stranger, "Chi", "Konami Kanata")
+
+        close, far = affinity(user, other), affinity(user, stranger)
+        assert close.percent > far.percent and far.percent == 0
+        assert close.common_series == 3 and "Naoki Urasawa" in close.common_authors
+        assert [s.title for s, _ in close.suggestions] == ["Vagabond"]
+
+        Friendship.objects.create(from_user=user, to_user=other, status=Friendship.Status.ACCEPTED)
+        client.force_login(user)
+        html = client.get(reverse("profile", args=[other.username])).content.decode()
+        assert f"{close.percent} %" in html and "te recomienda" in html
