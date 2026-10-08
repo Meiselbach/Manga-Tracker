@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import club, posts, views
+from . import club, posts, shelf_contest, views
 
 urlpatterns = [
     path("amigos/", views.friends, name="friends"),
@@ -10,6 +10,8 @@ urlpatterns = [
     path("fotos/nueva/", posts.post_create, name="post_create"),
     path("fotos/<int:pk>/me-gusta/", posts.post_like, name="post_like"),
     path("fotos/<int:pk>/borrar/", posts.post_delete, name="post_delete"),
+    path("estanteria-del-mes/", shelf_contest.contest, name="shelf_contest"),
+    path("estanteria-del-mes/<int:pk>/votar/", shelf_contest.vote, name="shelf_vote"),
     path("club/", club.club, name="club"),
     path("club/<int:pk>/", club.club, name="club_pick"),
     path("club/<int:pk>/apuntarme/", club.club_join, name="club_join"),

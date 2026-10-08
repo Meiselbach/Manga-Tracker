@@ -23,6 +23,7 @@ class PostForm(forms.Form):
     image = forms.FileField(label="Foto")
     caption = forms.CharField(label="Nota", max_length=500, required=False, widget=forms.Textarea(attrs={"rows": 2}))
     series = forms.IntegerField(required=False)
+    shelf = forms.BooleanField(required=False)
 
     def clean_image(self):
         upload = self.cleaned_data["image"]
@@ -73,10 +74,14 @@ def post_create(request):
     if form.cleaned_data["series"]:
         entry = UserSeries.objects.filter(user=request.user, series_id=form.cleaned_data["series"]).select_related("series").first()
         series = entry.series if entry else None
-    post = PurchasePost(user=request.user, caption=form.cleaned_data["caption"].strip(), series=series)
+    kind = PurchasePost.Kind.SHELF if form.cleaned_data["shelf"] else PurchasePost.Kind.PURCHASE
+    post = PurchasePost(user=request.user, kind=kind, caption=form.cleaned_data["caption"].strip(), series=series)
     post.image.save("foto.jpg", clean_photo(form.cleaned_data["image"]), save=False)
     post.save()
-    messages.success(request, "Foto publicada. La verán quienes pueden ver tu colección.")
+    if kind == PurchasePost.Kind.SHELF and request.user.visibility != "public":
+        messages.success(request, "Foto publicada. Para participar en la Estantería del mes tu colección tiene que ser pública (Ajustes).")
+    else:
+        messages.success(request, "Foto publicada. La verán quienes pueden ver tu colección.")
     return redirect(back if back.startswith("/") and not back.startswith("//") else "friends")
 
 

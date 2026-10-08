@@ -31,6 +31,13 @@
 
 {% include "collection/_budget.html" %}
 
+{% if shelf_winner %}
+<a class="card card-pad shelf-feature rise" href="{% url 'shelf_contest' %}" style="--i:3">
+  <img src="{{ shelf_winner.post.image.url }}" alt="Estantería de {{ shelf_winner.post.user.name }}">
+  <div><span class="eyebrow">Estantería de {{ shelf_winner.month|date:"F" }}</span><div class="t">{{ shelf_winner.post.user.name }}</div><div class="small faint">Vota la de este mes →</div></div>
+</a>
+{% endif %}
+
 <div class="grid-2" style="margin-top:20px">
   <section class="card card-pad rise" style="--i:3">
     <div class="section-title"><h2>A punto de completar</h2><a href="{% url 'collection' %}?sort=progress">Ver todas</a></div>

@@ -268,6 +268,8 @@ Todas las series con tomos de editorial, buscables y filtrables, con portada y "
 - **Club MangaShelf** (`social/club.py`, `ClubPick`): una lectura al mes elegida en el admin (tomo único o serie de 3 tomos como máximo). Apuntarse, marcar «terminado» y un chat que se abre la última semana del mes solo para quien lo ha terminado (sin spoilers). Mensajes ocultables desde el admin.
 - **Fotos de compras** (`social/posts.py`, `PurchasePost`): foto con nota y serie opcional, en la página de Amigos y en el perfil, con «me gusta». Se reescala (máx. 1600 px), se reconvierte a JPEG sin EXIF (sin GPS) y respeta la privacidad de la colección. Se guardan en `MEDIA_ROOT`: en producción hace falta un disco persistente o un almacenamiento de objetos (Cloudflare R2 con `django-storages`).
 
+- **Estantería del mes** (`social/shelf_contest.py`, `ShelfVote`): las fotos marcadas «Es mi estantería» de perfiles públicos participan en el concurso del mes. Un voto por persona y mes (se puede cambiar; no vale votarse). La ganadora del mes anterior (más votos; en empate, quien llegó antes) sale en `/estanteria-del-mes/` y en el panel.
+
 ## 8. El catálogo de editoriales (importadores)
 
 ### 8.1 Por qué existe

@@ -8,6 +8,7 @@
         <a class="avatar" href="{% url 'profile' p.user.username %}" style="--h: {{ p.user.hue }}; width:26px; height:26px; font-size:10px">{{ p.user.initials }}</a>
         <strong class="small">{{ p.user.name }}</strong><span class="small faint">{{ p.created_at|timesince }}</span>
       </div>
+      {% if p.kind == "shelf" %}<span class="small" style="color:var(--accent)">Estantería</span>{% endif %}
       {% if p.caption %}<p>{{ p.caption }}</p>{% endif %}
       {% if p.series %}<a class="small" href="{% url 'catalog_series' p.series.pk %}">{{ p.series.title }}</a>{% endif %}
       <div class="row post-actions">

@@ -6,6 +6,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.http import HttpResponse
+from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_POST
@@ -55,6 +56,14 @@ def build_dashboard_context(summaries):
     }
 
 
+def last_month_shelf():
+    from social.shelf_contest import previous_month, winner
+
+    last = previous_month(timezone.localdate())
+    found = winner(last)
+    return {"post": found, "month": last} if found else None
+
+
 @login_required
 def dashboard(request):
     summaries = [summarize(e) for e in user_collection(request.user)]
@@ -64,6 +73,7 @@ def dashboard(request):
         show_prices=True,
         friends_activity=friends_activity(request.user, limit=8),
         budget=month_budget(request.user),
+        shelf_winner=last_month_shelf(),
     )
     return render(request, "collection/dashboard.html", ctx)
 
