@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Importar Excel{% endblock %}
+{% block title %}Importar colección{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><span class="eyebrow">Paso 1 de 2</span><h1>Importa tu Excel</h1></div>
+  <div><span class="eyebrow">Paso 1 de 2</span><h1>Importa tu Excel o CSV</h1></div>
 </div>
 <div class="grid-2 narrow">
   <form method="post" enctype="multipart/form-data" class="card card-pad stack rise">
     {% csrf_token %}
     <h2>Sube el archivo</h2>
-    <p class="muted">Leo la primera hoja y busco las columnas <b>MANGA</b>, <b>MANGAKA</b>, <b>EDITORIAL</b>, <b>ESTADO</b>, <b>TOMOS</b>, <b>TOTAL</b>, <b>€/V</b>, <b>COMENTARIOS</b> y <b>LEIDOS</b>. El orden da igual.</p>
+    <p class="muted">Vale un .xlsx o un .csv (separado por ; o por comas, como el que exporta MangaShelf). Leo la primera hoja y busco las columnas <b>MANGA</b>, <b>MANGAKA</b>, <b>EDITORIAL</b>, <b>ESTADO</b>, <b>TOMOS</b>, <b>TOTAL</b>, <b>€/V</b>, <b>COMENTARIOS</b>, <b>LEIDOS</b> y <b>TOMOS QUE TENGO</b>. El orden da igual.</p>
     {% include "_field.html" with field=form.file %}
     <div><button class="btn btn-accent btn-lg" type="submit">Analizar archivo</button></div>
   </form>

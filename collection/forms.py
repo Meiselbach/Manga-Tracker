@@ -103,7 +103,7 @@ class BulkMarkForm(forms.Form):
 
 
 class ImportUploadForm(forms.Form):
-    file = forms.FileField(label="Archivo Excel (.xlsx)", widget=forms.ClearableFileInput(attrs={"accept": ".xlsx"}))
+    file = forms.FileField(label="Archivo Excel (.xlsx) o CSV", widget=forms.ClearableFileInput(attrs={"accept": ".xlsx,.csv"}))
 
 
 class UnknownIsbnForm(forms.Form):

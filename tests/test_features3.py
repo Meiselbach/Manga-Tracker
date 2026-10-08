@@ -141,3 +141,27 @@ def test_donation_link_only_when_configured(client, settings):
     assert "Invítame a un tomo" not in client.get("/").content.decode()
     settings.DONATION_URL = "https://ko-fi.com/ejemplo"
     assert "https://ko-fi.com/ejemplo" in client.get("/").content.decode()
+
+
+class TestCsvImport:
+    def upload(self, client, name, content: bytes):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        return client.post(reverse("import_upload"), {"file": SimpleUploadedFile(name, content, content_type="text/csv")})
+
+    def test_excel_style_csv_with_semicolons_and_accents(self, client, user):
+        client.force_login(user)
+        csv_text = "MANGA;MANGAKA;EDITORIAL;ESTADO;TOMOS;TOTAL;€/V;COMENTARIOS;LEIDOS\nPisadas en la Nieve;Ichigo Takano;Kibook;COMPLETADO;1;1;24,95;;1\nBerserk;Kentaro Miura;Panini;EN PROCESO;16;42;8;falta 11 y 14;10\n"
+        resp = self.upload(client, "coleccion.csv", csv_text.encode("cp1252"))
+        assert resp.status_code == 302
+        rows = client.session["import_rows"]
+        assert [r["title"] for r in rows] == ["Pisadas en la Nieve", "Berserk"]
+        berserk = rows[1]
+        assert "11" not in berserk["owned_spec"].split(",") and berserk["total"] == 42
+
+    def test_round_trip_with_our_own_export(self, client, user):
+        client.force_login(user)
+        csv_text = "MANGA,MANGAKA,EDITORIAL,ESTADO,TOMOS,TOTAL,FALTAN,€/V,€T,LEIDOS,TOMOS QUE TENGO,NOTAS\nMonster,Naoki Urasawa,Planeta,EN PROCESO,3,9,6,9.95,29.85,1,\"2, 5, 7\",\n"
+        self.upload(client, "mangashelf-luffy.csv", csv_text.encode("utf-8-sig"))
+        row = client.session["import_rows"][0]
+        assert row["owned_spec"] == "2, 5, 7" and row["read_spec"] == "2"

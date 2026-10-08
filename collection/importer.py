@@ -1,5 +1,7 @@
 """Import a collection from the original Excel sheet (MANGA / MANGAKA / EDITORIAL / ESTADO / TOMOS / TOTAL / ...)."""
 
+import csv
+import io
 import re
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -19,6 +21,7 @@ HEADERS = {
     "price": ("€/V", "PRECIO", "€/TOMO"),
     "comment": ("COMENTARIOS", "COMENTARIO", "NOTAS"),
     "read": ("LEIDOS", "LEÍDOS"),
+    "owned_spec": ("TOMOS QUE TENGO",),  # our own CSV/Excel export: exact volume list
 }
 
 STATUS_MAP = {
@@ -176,63 +179,91 @@ def _header_map(row) -> dict[str, int]:
 
 
 def parse_workbook(file) -> list[ImportRow]:
+    """Read an uploaded .xlsx or .csv (Excel «Guardar como CSV» with ; or , and our own CSV export)."""
+    name = (getattr(file, "name", "") or "").lower()
+    if name.endswith(".csv"):
+        return _parse_rows(_csv_rows(file))
     try:
         wb = load_workbook(file, data_only=True, read_only=True)
     except Exception as exc:  # openpyxl raises many exception types for bad files
-        raise WorkbookError("No he podido abrir el archivo. ¿Es un .xlsx?") from exc
-
+        raise WorkbookError("No he podido abrir el archivo. ¿Es un .xlsx o un .csv?") from exc
     try:
-        rows = wb.worksheets[0].iter_rows(values_only=True)
-        cols = {}
-        for row in rows:
-            cols = _header_map(row)
-            if "title" in cols:
-                break
-        if "title" not in cols:
-            raise WorkbookError("No encuentro la fila de cabecera (una columna llamada MANGA).")
-
-        def get(row, key):
-            idx = cols.get(key)
-            return row[idx] if idx is not None and idx < len(row) else None
-
-        result = []
-        for row in rows:
-            title = _clean(get(row, "title"))
-            if not title:
-                continue
-            language = Language.ES
-            if m := LANG_SUFFIX.search(title):
-                language = LANG_MAP[m.group(1).upper()]
-                title = LANG_SUFFIX.sub("", title)
-
-            status_raw = _clean(get(row, "status")).upper()
-            owned_count = _int(get(row, "owned")) or 0
-            total = _int(get(row, "total")) or None
-            comment = _clean(get(row, "comment"))
-            owned_spec, read_spec, warnings = guess_volumes(
-                owned_count, total, comment, _int(get(row, "read")) or 0
-            )
-            status = STATUS_MAP.get(status_raw, UserSeries.Status.IN_PROGRESS)
-            if status_raw and status_raw not in STATUS_MAP:
-                warnings.append(f"Estado desconocido «{status_raw}», lo pongo En proceso.")
-
-            result.append(
-                ImportRow(
-                    title=title,
-                    author=_clean(get(row, "author")),
-                    publisher=_clean(get(row, "publisher")),
-                    language=language,
-                    status=status,
-                    total=total,
-                    price=_price(get(row, "price")),
-                    comment=comment,
-                    owned_spec=owned_spec,
-                    read_spec=read_spec,
-                    warnings=warnings,
-                )
-            )
+        return _parse_rows(wb.worksheets[0].iter_rows(values_only=True))
     finally:
         wb.close()
+
+
+def _csv_rows(file):
+    raw = file.read()
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        raise WorkbookError("No entiendo la codificación del CSV. Guárdalo como «CSV UTF-8».")
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=";,	")
+    except csv.Error:
+        dialect = csv.excel
+    return iter([tuple(row) for row in csv.reader(io.StringIO(text), dialect)])
+
+
+def _parse_rows(rows) -> list[ImportRow]:
+    cols = {}
+    for row in rows:
+        cols = _header_map(row)
+        if "title" in cols:
+            break
+    if "title" not in cols:
+        raise WorkbookError("No encuentro la fila de cabecera (una columna llamada MANGA).")
+
+    def get(row, key):
+        idx = cols.get(key)
+        return row[idx] if idx is not None and idx < len(row) else None
+
+    result = []
+    for row in rows:
+        title = _clean(get(row, "title"))
+        if not title:
+            continue
+        language = Language.ES
+        if m := LANG_SUFFIX.search(title):
+            language = LANG_MAP[m.group(1).upper()]
+            title = LANG_SUFFIX.sub("", title)
+
+        status_raw = _clean(get(row, "status")).upper()
+        owned_count = _int(get(row, "owned")) or 0
+        total = _int(get(row, "total")) or None
+        comment = _clean(get(row, "comment"))
+        owned_spec, read_spec, warnings = guess_volumes(owned_count, total, comment, _int(get(row, "read")) or 0)
+        if exact := _clean(get(row, "owned_spec")):
+            try:
+                owned = parse_spec(exact)
+            except ValueError:
+                warnings.append(f"No entiendo «{exact}» en TOMOS QUE TENGO; uso el número de tomos.")
+            else:
+                owned_spec, read_spec = format_spec(owned), format_spec(owned[: _int(get(row, "read")) or 0])
+        status = STATUS_MAP.get(status_raw, UserSeries.Status.IN_PROGRESS)
+        if status_raw and status_raw not in STATUS_MAP:
+            warnings.append(f"Estado desconocido «{status_raw}», lo pongo En proceso.")
+
+        result.append(
+            ImportRow(
+                title=title,
+                author=_clean(get(row, "author")),
+                publisher=_clean(get(row, "publisher")),
+                language=language,
+                status=status,
+                total=total,
+                price=_price(get(row, "price")),
+                comment=comment,
+                owned_spec=owned_spec,
+                read_spec=read_spec,
+                warnings=warnings,
+            )
+        )
 
     if not result:
         raise WorkbookError("El archivo no tiene ninguna serie.")
