@@ -113,3 +113,74 @@ def can_view_collection(viewer, owner):
     if owner.visibility == owner.Visibility.FRIENDS and viewer.is_authenticated:
         return are_friends(viewer, owner)
     return False
+
+
+# --- Club MangaShelf: monthly reading club ------------------------------------------------------------
+
+MAX_CLUB_VOLUMES = 3
+CHAT_OPENS_DAYS_BEFORE_END = 6  # the chat opens in the last week of the month
+
+
+class ClubPick(models.Model):
+    """The book of the month: a one-shot or a series of at most three volumes."""
+
+    month = models.DateField("mes", unique=True, help_text="Cualquier día del mes; se guarda el día 1.")
+    series = models.ForeignKey("collection.Series", on_delete=models.PROTECT, related_name="club_picks")
+    intro = models.TextField("por qué este mes", max_length=1500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-month"]
+        verbose_name = "lectura del club"
+        verbose_name_plural = "lecturas del club"
+
+    def __str__(self):
+        return f"{self.month:%m/%Y} · {self.series.title}"
+
+    @property
+    def volumes(self) -> int:
+        counted = self.series.catalog_volumes.values("number").distinct().count()
+        return self.series.total_volumes or counted or 1
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.month:
+            self.month = self.month.replace(day=1)
+        if self.series_id and self.volumes > MAX_CLUB_VOLUMES:
+            raise ValidationError({"series": f"El club es de tomos únicos o series de {MAX_CLUB_VOLUMES} tomos como máximo."})
+
+    def save(self, *args, **kwargs):
+        self.month = self.month.replace(day=1)
+        super().save(*args, **kwargs)
+
+    @property
+    def chat_opens(self):
+        import calendar
+        from datetime import timedelta
+
+        last = self.month.replace(day=calendar.monthrange(self.month.year, self.month.month)[1])
+        return last - timedelta(days=CHAT_OPENS_DAYS_BEFORE_END)
+
+
+class ClubMember(models.Model):
+    pick = models.ForeignKey(ClubPick, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="club_memberships")
+    finished = models.BooleanField("lo he terminado", default=False)
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["pick", "user"], name="unique_club_member")]
+
+
+class ClubMessage(models.Model):
+    """The end-of-month chat. Only readers who finished the book can read or write (no spoilers)."""
+
+    pick = models.ForeignKey(ClubPick, on_delete=models.CASCADE, related_name="messages")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="club_messages")
+    text = models.TextField("mensaje", max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    hidden = models.BooleanField("oculto por moderación", default=False)
+
+    class Meta:
+        ordering = ["created_at"]

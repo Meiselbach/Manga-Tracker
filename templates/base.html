@@ -50,6 +50,7 @@
         <a href="{% url 'releases' %}" {% if '/novedades/' in path %}aria-current="page"{% endif %}>Novedades</a>
         <a href="{% url 'discover' %}" {% if '/descubre/' in path %}aria-current="page"{% endif %}>Descubre</a>
         <a href="{% url 'friends' %}" {% if '/amigos/' in path or '/u/' in path %}aria-current="page"{% endif %}>Amigos{% if pending_request_count %}<span class="badge">{{ pending_request_count }}</span>{% endif %}</a>
+        <a href="{% url 'club' %}" {% if '/club/' in path %}aria-current="page"{% endif %}>Club</a>
       </nav>
       {% endif %}
       <div class="actions">
@@ -74,6 +75,7 @@
             <a href="{% url 'profile' user.username %}">Mi perfil público</a>
             <a href="{% url 'scan' %}">Escanear tomos</a>
             <a href="{% url 'to_read' %}">Pendientes de leer</a>
+            <a href="{% url 'club' %}">Club de lectura</a>
             <a href="{% url 'year_review' %}">Mi año en manga</a>
             <a href="{% url 'wishlist' %}">Lista de deseos</a>
             <a href="{% url 'statistics' %}">Estadísticas</a>

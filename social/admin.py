@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Block, Friendship, Report
+from .models import Block, ClubMember, ClubMessage, ClubPick, Friendship, Report
 
 
 @admin.register(Friendship)
@@ -20,3 +20,19 @@ class ReportAdmin(admin.ModelAdmin):
 @admin.register(Block)
 class BlockAdmin(admin.ModelAdmin):
     list_display = ("user", "blocked", "created_at")
+
+
+@admin.register(ClubPick)
+class ClubPickAdmin(admin.ModelAdmin):
+    list_display = ("month", "series")
+    autocomplete_fields = ("series",)
+
+
+@admin.register(ClubMessage)
+class ClubMessageAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "pick", "user", "text", "hidden")
+    list_filter = ("hidden", "pick")
+    list_editable = ("hidden",)
+
+
+admin.site.register(ClubMember)

@@ -1038,3 +1038,10 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 .budget-bar .proj { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .budget-bar .spent { background: var(--accent); }
 .budget-warn { margin: 10px 0 0; color: var(--accent); }
+
+/* ---------- reading club ---------- */
+
+.club-book { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; }
+.club-chat { display: grid; gap: 14px; max-height: 420px; overflow-y: auto; }
+.club-msg { display: grid; grid-template-columns: 30px 1fr; gap: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

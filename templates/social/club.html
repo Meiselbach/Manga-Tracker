@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Club MangaShelf{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Club MangaShelf{% if pick %} · {{ pick.month|date:"F Y" }}{% endif %}</span>
+    <h1>{% if pick %}{{ pick.series.title }}{% else %}El club de lectura{% endif %}</h1>
+    <p class="muted" style="margin-top:10px; max-width:62ch">Cada mes, un tomo único o una serie de tres tomos como máximo. Lo leemos a la vez y en la última semana del mes se abre el chat, solo para quien lo haya terminado: sin spoilers.</p>
+  </div>
+</div>
+
+{% if not pick %}
+<div class="card empty"><div class="kanji">読</div><h2>Aún no hay lectura este mes</h2><p>Estamos eligiendo la próxima. Vuelve pronto.</p></div>
+{% else %}
+<div class="grid-2">
+  <section class="card card-pad stack rise">
+    <div class="club-book">
+      {% include "collection/_cover.html" with series=pick.series %}
+      <div class="stack" style="--gap:6px">
+        <div class="small faint">{% if pick.series.author %}{{ pick.series.author }} · {% endif %}{{ pick.series.publisher.name|default:"" }} · {{ pick.volumes }} tomo{{ pick.volumes|pluralize }}</div>
+        {% if pick.intro %}<p style="margin:0">{{ pick.intro|linebreaksbr }}</p>{% endif %}
+        <p class="small muted" style="margin:0">{{ members }} apuntado{{ members|pluralize }} · {{ finished }} ya lo ha{{ finished|pluralize:"n" }} terminado</p>
+      </div>
+    </div>
+    {% if volumes %}<div class="row small">{% for v in volumes %}{% if v.shop_url %}<a class="btn btn-sm btn-ghost" href="{{ v.shop_url }}" target="_blank" rel="noopener">Tomo {{ v.number }}{% if v.price %} · {{ v.price|euro }}{% endif %} ↗</a>{% endif %}{% endfor %}</div>{% endif %}
+    {% if owned %}<p class="small" style="margin:0">Ya lo tienes en tu <a href="{% url 'series_detail' owned.pk %}">colección</a>.</p>{% endif %}
+    <form method="post" action="{% url 'club_join' pick.pk %}" class="row">{% csrf_token %}
+      {% if not member %}
+        <button class="btn btn-accent" type="submit" name="action" value="join">Me apunto</button>
+      {% elif not member.finished %}
+        <button class="btn btn-accent" type="submit" name="action" value="finished">Ya lo he terminado</button>
+        <button class="btn btn-ghost" type="submit" name="action" value="leave">Salir</button>
+      {% else %}
+        <span class="pill st-done">Terminado</span>
+      {% endif %}
+    </form>
+  </section>
+
+  <section class="card card-pad stack rise" id="chat" style="--i:1">
+    <h2>Charla del club</h2>
+    {% if not chat_open %}
+      <p class="muted">Se abre el {{ pick.chat_opens|date:"j \\d\\e F" }}. Hasta entonces, a leer.</p>
+    {% elif not can_chat %}
+      <p class="muted">La charla está abierta, pero solo entra quien ya lo ha terminado. Así nadie se come un spoiler.</p>
+    {% else %}
+      <div class="club-chat">
+        {% for m in chat %}
+        <div class="club-msg"><span class="avatar" style="--h: {{ m.user.hue }}; width:30px; height:30px; font-size:11px">{{ m.user.initials }}</span>
+          <div><strong>{{ m.user.name }}</strong> <span class="small faint">{{ m.created_at|timesince }}</span>
+          <p style="margin:2px 0 0">{{ m.text|linebreaksbr }}</p>
+          {% if m.user != user %}<a class="small faint" href="{% url 'report' m.user.username %}?que={{ 'Mensaje en el club: '|add:m.text|truncatechars:150|urlencode }}">Denunciar</a>{% endif %}</div>
+        </div>
+        {% empty %}<p class="muted">Nadie ha escrito aún. ¡Rompe el hielo!</p>{% endfor %}
+      </div>
+      <form method="post" action="{% url 'club_post' pick.pk %}" class="stack" style="--gap:8px">{% csrf_token %}
+        <label class="sr-only" for="club-text">Tu mensaje</label>
+        <textarea id="club-text" name="text" maxlength="2000" required placeholder="¿Qué te ha parecido?"></textarea>
+        <div><button class="btn btn-accent btn-sm" type="submit">Enviar</button></div>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+
+{% if archive %}
+<section style="margin-top:32px">
+  <div class="section-title"><h2>Lecturas anteriores</h2></div>
+  <div class="row">{% for p in archive %}<a class="btn btn-ghost btn-sm" href="{% url 'club_pick' p.pk %}">{{ p.month|date:"M Y" }} · {{ p.series.title }}</a>{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}
