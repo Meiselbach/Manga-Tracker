@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Publisher, Series, UserSeries, Volume
+from .models import Publisher, Series, UserSeries, Volume, VolumeComment
 
 
 @admin.register(Publisher)
@@ -26,3 +26,10 @@ class UserSeriesAdmin(admin.ModelAdmin):
     list_filter = ("status",)
     search_fields = ("series__title", "user__username")
     inlines = [VolumeInline]
+
+
+@admin.register(VolumeComment)
+class VolumeCommentAdmin(admin.ModelAdmin):
+    list_display = ("updated_at", "series", "number", "user", "rating", "text", "hidden")
+    list_filter = ("hidden",)
+    list_editable = ("hidden",)

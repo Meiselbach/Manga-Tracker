@@ -272,6 +272,8 @@ Todas las series con tomos de editorial, buscables y filtrables, con portada y "
 
 - **Agotado y reedición** (`CatalogVolume.available`, `notify.notify_stock_changes`): si la fuente dice si hay stock (`Product.available`), `ingest` guarda los cambios y avisa «Se ha agotado» / «Vuelve a estar disponible» a quien aún quiere ese tomo (lista de deseos, o serie activa sin ese número). De momento solo Milky Way (Shopify, `variants[0].available`); Norma reutiliza fichas ya importadas y no refresca el stock. Etiqueta «agotado» en catálogo, ficha y lista de deseos.
 
+- **Opiniones por tomo** (`collection/volume_comments.py`, `VolumeComment`): nota (1–5) y comentario por tomo, uno por persona y tomo. Solo puedes opinar de un tomo que has marcado como leído, y solo ves las opiniones de los tomos que has leído (los demás aparecen con candado y el número de comentarios). En la ficha de tu serie y en la de un amigo. Ocultables desde el admin.
+
 ## 8. El catálogo de editoriales (importadores)
 
 ### 8.1 Por qué existe

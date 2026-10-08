@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import features, views
+from . import features, views, volume_comments
 
 urlpatterns = [
     path("panel/", views.dashboard, name="dashboard"),
@@ -21,6 +21,7 @@ urlpatterns = [
     path("escanear/anadir/", features.isbn_add, name="isbn_add"),
     path("escanear/nuevo/", features.isbn_create, name="isbn_create"),
     path("novedades/", features.releases, name="releases"),
+    path("serie-comentar/<int:series_pk>/", volume_comments.volume_comment, name="volume_comment"),
     path("deseos/", features.wishlist, name="wishlist"),
     path("deseos/anadir/", features.wish_add, name="wish_add"),
     path("deseos/<int:pk>/", features.wish_update, name="wish_update"),

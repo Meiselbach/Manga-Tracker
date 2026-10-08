@@ -165,6 +165,6 @@
 </section>
 
 {% if show_notes %}{% partial volume_notes %}{% endif %}
-{% if user.is_authenticated %}{% include "collection/_reviews.html" %}{% endif %}
+{% if user.is_authenticated %}{% include "collection/_reviews.html" %}{% include "collection/_volume_comments.html" %}{% endif %}
 <p style="margin-top:14px"><a class="report-link" href="{% url 'feedback' %}?tipo=wrong_data&sobre={{ series.title|urlencode }}&url={{ request.path|urlencode }}">¿Algún dato incorrecto? Avísanos</a></p>
 {% endblock %}

@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from collection.models import UserSeries
 from collection.stats import summarize, user_collection
 from collection.features import review_context
+from collection.volume_comments import volume_comments_context
 from collection.views import build_dashboard_context, list_context, series_context
 
 from .activity import friends_activity, friends_reading_now
@@ -158,6 +159,7 @@ def profile_series(request, username, pk):
     if request.user.is_authenticated:
         ctx["mine"] = UserSeries.objects.filter(user=request.user, series=entry.series).first()
         ctx.update(review_context(request.user, entry.series))
+        ctx.update(volume_comments_context(request.user, entry.series))
     return render(request, "collection/series_detail.html", ctx)
 
 

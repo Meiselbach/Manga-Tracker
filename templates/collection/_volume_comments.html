@@ -1,0 +1,36 @@
+<section class="card card-pad stack" id="comentarios" style="margin-top:20px">
+  <div class="section-title"><h2>Opiniones por tomo</h2><span class="small faint">Sin spoilers: solo ves las de los tomos que has leído</span></div>
+  {% if vc_read %}
+  <form method="post" action="{% url 'volume_comment' series.pk %}" class="vc-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <div class="field"><label for="vc-number">Tomo</label>
+      <select id="vc-number" name="number">{% for n in vc_read %}<option value="{{ n }}">{{ n }}{% if n in vc_mine %} (editar){% endif %}</option>{% endfor %}</select></div>
+    <div class="field"><label for="vc-rating">Nota</label>
+      <select id="vc-rating" name="rating"><option value="">—</option>{% for i in "54321" %}<option value="{{ i }}">{{ i }} ★</option>{% endfor %}</select></div>
+    <div class="field" style="flex:1; min-width:220px"><label for="vc-text">Comentario</label><input id="vc-text" type="text" name="text" maxlength="1500" placeholder="¿Qué te ha parecido este tomo?"></div>
+    <div><button class="btn btn-accent btn-sm" type="submit">Publicar</button></div>
+  </form>
+  {% else %}
+  <p class="muted small">Marca como leído algún tomo para poder comentarlo y ver lo que opinan los demás.</p>
+  {% endif %}
+  {% for g in vc_groups %}
+  <div class="vc-group">
+    <div class="row" style="justify-content:space-between"><strong>Tomo {{ g.number }}</strong><span class="small faint">{{ g.count }} comentario{{ g.count|pluralize }}{% if g.avg %} · {{ g.avg }} ★{% endif %}</span></div>
+    {% if g.unlocked %}
+      {% for c in g.items %}
+      <div class="vc-item">
+        <span class="avatar" style="--h: {{ c.user.hue }}; width:26px; height:26px; font-size:10px">{{ c.user.initials }}</span>
+        <div><strong class="small">{{ c.user.name }}</strong>{% if c.rating %} <span class="small" style="color:var(--amber)">{{ c.get_rating_display }}</span>{% endif %}
+          {% if c.text %}<p style="margin:2px 0 0">{{ c.text }}</p>{% endif %}
+          {% if c.user == user %}<form method="post" action="{% url 'volume_comment' series.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><input type="hidden" name="number" value="{{ g.number }}"><input type="hidden" name="delete" value="1"><button class="link-btn small" type="submit">Borrar</button></form>
+          {% else %}<a class="small faint" href="{% url 'report' c.user.username %}?que=Comentario%20tomo%20{{ g.number }}%20de%20{{ series.title|urlencode }}">Denunciar</a>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="small faint" style="margin:6px 0 0">🔒 Léelo para ver {{ g.count|pluralize:"el comentario,los comentarios" }}.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>

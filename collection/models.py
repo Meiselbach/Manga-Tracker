@@ -244,3 +244,23 @@ class AuthorFollow(models.Model):
 
     def __str__(self):
         return f"{self.user} → {self.name}"
+
+
+class VolumeComment(models.Model):
+    """Rating and comment on one volume. Only people who have read that volume can see them (no spoilers)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="volume_comments")
+    series = models.ForeignKey(Series, on_delete=models.CASCADE, related_name="volume_comments")
+    number = models.PositiveSmallIntegerField("tomo")
+    rating = models.PositiveSmallIntegerField("nota", null=True, blank=True, choices=[(i, "★" * i) for i in range(1, 6)])
+    text = models.TextField("comentario", max_length=1500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    hidden = models.BooleanField("oculto por moderación", default=False)
+
+    class Meta:
+        ordering = ["number", "-updated_at"]
+        constraints = [models.UniqueConstraint(fields=["user", "series", "number"], name="one_comment_per_volume")]
+
+    def __str__(self):
+        return f"{self.series.title} {self.number} · {self.user}"

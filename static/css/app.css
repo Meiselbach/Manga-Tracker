@@ -1067,3 +1067,10 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 .shelf-feature img { width: 120px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
 .shelf-feature .t { font-weight: 600; margin-top: 4px; }
 .sold-out { color: var(--accent); font-weight: 600; }
+
+/* ---------- per-volume comments ---------- */
+
+.vc-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.vc-form select { width: auto; }
+.vc-group { padding-top: 12px; border-top: 1px solid var(--line); }
+.vc-item { display: grid; grid-template-columns: 26px 1fr; gap: 10px; margin-top: 10px; }

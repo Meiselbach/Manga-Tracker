@@ -16,6 +16,7 @@ from .catalog.base import variant_rank
 from .features import review_context
 from social.activity import friends_activity
 from .budget import month_budget
+from .volume_comments import volume_comments_context
 from .importer import WorkbookError, apply_import, find_or_create_series, parse_spec, parse_workbook
 from .models import Language, Publisher, Series, UserSeries, Volume, Wish
 from .stats import collection_stats, summarize, user_collection
@@ -333,6 +334,7 @@ def _get_entry(request, pk):
 def series_detail(request, pk):
     ctx = series_context(_get_entry(request, pk))
     ctx.update(bulk_form=BulkMarkForm(), owner=request.user, **review_context(request.user, ctx["series"]))
+    ctx.update(volume_comments_context(request.user, ctx["series"]))
     ctx["wished"] = set(
         Wish.objects.filter(user=request.user, series=ctx["series"]).values_list("number", flat=True)
     )
