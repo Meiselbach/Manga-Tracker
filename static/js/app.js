@@ -19,6 +19,37 @@
     btn.setAttribute("title", { system: "Tema: sistema", light: "Tema: claro", dark: "Tema: oscuro" }[next]);
   });
 
+  // ---- Accent colour picker (settings): presets fill the colour input, preview before saving ----
+  document.addEventListener("click", (e) => {
+    const swatch = e.target.closest(".swatch[data-color]");
+    if (!swatch) return;
+    const input = swatch.closest(".accent-picker").querySelector("input[type=color]");
+    input.value = swatch.dataset.color;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  // Same rules as accounts/theme.py, so the preview matches what is saved: the exact colour, with readable text on it.
+  const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (rgb) => {
+    const [r, g, b] = rgb.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const mix = (a, t, k) => a.map((c, i) => c + (t[i] - c) * k);
+  const hexOf = (rgb) => "#" + rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("");
+  function previewAccent(hex) {
+    const dark = root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    const c = rgbOf(hex);
+    root.style.setProperty("--accent", hex);
+    root.style.setProperty("--accent-2", hexOf(mix(c, dark ? [255, 255, 255] : [0, 0, 0], 0.15)));
+    root.style.setProperty("--accent-soft", dark ? `rgba(${c.join(",")},.18)` : hexOf(mix([255, 253, 247], c, 0.14)));
+    root.style.setProperty("--on-accent", contrast(c, [255, 255, 255]) >= contrast(c, [11, 11, 13]) ? "#ffffff" : "#0b0b0d");
+  }
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches(".accent-picker input[type=color]")) return;
+    previewAccent(e.target.value);
+    document.querySelectorAll(".accent-picker .swatch").forEach((s) => s.setAttribute("aria-pressed", String(s.dataset.color === e.target.value)));
+  });
+
   // ---- Modal driven by htmx ----------------------------------------------------------------
   const modal = () => document.getElementById("modal");
   document.addEventListener("htmx:afterSwap", (e) => {

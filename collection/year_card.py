@@ -10,7 +10,7 @@ W, H = 1080, 1920
 INK = (238, 234, 225)
 MUTED = (169, 163, 153)
 BG = (14, 14, 17)
-VERMILION = (255, 90, 60)
+ACCENT = (106, 154, 224)  # accent blue, readable on the dark card
 
 
 def build_year_card(user, s: dict) -> bytes:
@@ -21,11 +21,11 @@ def build_year_card(user, s: dict) -> bytes:
             shade = max(0, 34 - y // 30)
             d.ellipse([x, y, x + 2, y + 2], fill=(BG[0] + shade, BG[1] + shade, BG[2] + shade))
 
-    d.rounded_rectangle([80, 90, 170, 180], radius=18, fill=VERMILION)
-    d.text((125, 135), "棚", font=_font("YuGothB.ttc", 58), fill=(26, 13, 9), anchor="mm")
+    d.rounded_rectangle([80, 90, 170, 180], radius=18, fill=ACCENT)
+    d.text((125, 135), "棚", font=_font("YuGothB.ttc", 58), fill=(11, 18, 32), anchor="mm")
     d.text((200, 100), "Mi año en manga", font=_font("georgia.ttf", 40), fill=MUTED)
     d.text((200, 140), user.name[:24], font=_font("georgiab.ttf", 44), fill=INK)
-    d.text((80, 260), str(s["year"]), font=_font("georgiab.ttf", 260), fill=VERMILION)
+    d.text((80, 260), str(s["year"]), font=_font("georgiab.ttf", 260), fill=ACCENT)
 
     rows = [
         (f"{s['added']}", "tomos nuevos en la estantería"),
@@ -51,7 +51,7 @@ def build_year_card(user, s: dict) -> bytes:
         facts.append(("Tu favorita", f"{s['favorite'].series.title} · {s['favorite'].rating}/5"))
     y += 30
     for label, value in facts[:4]:
-        d.text((80, y), label.upper(), font=_font("georgia.ttf", 28), fill=VERMILION)
+        d.text((80, y), label.upper(), font=_font("georgia.ttf", 28), fill=ACCENT)
         d.text((80, y + 38), value[:34], font=_font("georgiab.ttf", 46), fill=INK)
         y += 120
 

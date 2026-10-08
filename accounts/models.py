@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import RegexValidator
 from django.db import models
 
 
@@ -20,6 +21,13 @@ class User(AbstractUser):
     show_notes = models.BooleanField("mostrar comentarios de tomos a otros", default=False)
     email_verified = models.BooleanField("email verificado", default=False)
     email_notifications = models.BooleanField("avisarme por email de tomos nuevos de mis series", default=True)
+    accent_color = models.CharField(
+        "color de acento",
+        max_length=7,
+        blank=True,
+        validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$", "Usa un color en formato #RRGGBB.")],
+        help_text="Vacío = el azul de MangaShelf.",
+    )
 
     @property
     def name(self):

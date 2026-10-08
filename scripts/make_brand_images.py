@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parent.parent / "static" / "img"
-VERMILION = (210, 60, 36)
+ACCENT = (43, 79, 138)  # accent blue
 PAPER = (255, 250, 243)
 INK = (29, 27, 23)
 KANJI_FONT = "C:/Windows/Fonts/YuGothB.ttc"
@@ -23,12 +23,12 @@ def font(path, size):
 
 
 def icon(size: int, maskable: bool = False) -> Image.Image:
-    im = Image.new("RGB", (size, size), VERMILION)
+    im = Image.new("RGB", (size, size), ACCENT)
     d = ImageDraw.Draw(im)
     if not maskable:
         im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         d = ImageDraw.Draw(im)
-        d.rounded_rectangle([0, 0, size - 1, size - 1], radius=size // 5, fill=VERMILION)
+        d.rounded_rectangle([0, 0, size - 1, size - 1], radius=size // 5, fill=ACCENT)
     f = font(KANJI_FONT, int(size * (0.5 if maskable else 0.62)))
     d.text((size / 2, size / 2), "棚", font=f, fill=PAPER, anchor="mm")
     return im
@@ -43,7 +43,7 @@ def og_image() -> Image.Image:
             d.ellipse([x, y, x + 2, y + 2], fill=(226, 219, 205))
     im.paste(icon(180), (90, 90), icon(180))
     d.text((90, 320), "MangaShelf", font=font(TEXT_FONT, 104), fill=INK)
-    d.text((94, 450), "Tu colección de manga, tomo a tomo.", font=font(TEXT_FONT, 38), fill=VERMILION)
+    d.text((94, 450), "Tu colección de manga, tomo a tomo.", font=font(TEXT_FONT, 38), fill=ACCENT)
     # a little shelf of spines on the right
     colors = [(140, 58, 45), (140, 58, 45), (140, 58, 45), None, (60, 96, 150), (60, 96, 150), (70, 130, 90), (160, 120, 50)]
     x = 900
@@ -52,7 +52,7 @@ def og_image() -> Image.Image:
         if c:
             d.rounded_rectangle([x, top, x + 30, 520], radius=5, fill=c)
         else:
-            d.rounded_rectangle([x, top, x + 30, 520], radius=5, outline=VERMILION, width=4)
+            d.rounded_rectangle([x, top, x + 30, 520], radius=5, outline=ACCENT, width=4)
         x += 35
     d.rounded_rectangle([885, 520, 1190, 540], radius=6, fill=(207, 197, 178))
     return im

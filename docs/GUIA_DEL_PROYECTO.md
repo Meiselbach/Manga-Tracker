@@ -320,7 +320,7 @@ Recomendado: una vez por semana (cron en el servidor, o una tarea programada). L
 
 ## 9. Diseño visual
 
-Concepto: **"washi & sumi"** (papel japonés de día, tinta de noche) con un único acento **bermellón** (color de los sellos *hanko*).
+Concepto: **"washi & sumi"** (papel japonés de día, tinta de noche) con un único acento **azul tinta** (`#2b4f8a` en claro, `#6a9ae0` en oscuro) y esquinas poco redondeadas (`--radius` 6px, botones 4px). Cada usuario puede elegir su propio color de acento en Ajustes → Apariencia (`User.accent_color`); `accounts/theme.py` lo ajusta para que tenga contraste 4,5:1 en modo claro y oscuro y la plantilla base lo inyecta como variables CSS. El service worker sirve `/static/` con red primero, así que los cambios de CSS/JS se ven sin vaciar la caché.
 
 - Tipografías: **Fraunces** (títulos y cifras) + **Instrument Sans** (texto) + **Shippori Mincho** solo para los kanji decorativos (se cargan únicamente esos glifos).
 - Fondo con **trama de puntos** (*screentone* de manga), muy sutil.

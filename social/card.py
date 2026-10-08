@@ -15,7 +15,7 @@ W, H = 1080, 1350
 PAPER = (243, 239, 230)
 INK = (29, 27, 23)
 MUTED = (120, 112, 100)
-VERMILION = (210, 60, 36)
+ACCENT = (43, 79, 138)  # accent blue
 FONTS = Path("C:/Windows/Fonts")  # used locally; in production Pillow's default font is the fallback
 
 
@@ -62,7 +62,7 @@ def build_card(owner, show_prices: bool) -> bytes:
             d.ellipse([x, y, x + 2, y + 2], fill=(228, 221, 207))
 
     # header
-    d.rounded_rectangle([60, 60, 150, 150], radius=18, fill=VERMILION)
+    d.rounded_rectangle([60, 60, 150, 150], radius=18, fill=ACCENT)
     d.text((105, 105), "棚", font=_font("YuGothB.ttc", 58), fill=(255, 250, 243), anchor="mm")
     d.text((175, 78), "La estantería de", font=_font("georgia.ttf", 34), fill=MUTED)
     d.text((175, 118), owner.name[:26], font=_font("georgiab.ttf", 56), fill=INK)
@@ -83,8 +83,8 @@ def build_card(owner, show_prices: bool) -> bytes:
         im.paste(shadow, (x + 6, y + 8))
         im.paste(tile, (x, y))
         if s.is_complete:  # the 完 seal
-            d.rounded_rectangle([x + cw - 76, y + 14, x + cw - 14, y + 76], radius=10, fill=(255, 250, 243), outline=VERMILION, width=4)
-            d.text((x + cw - 45, y + 45), "完", font=_font("YuGothB.ttc", 38), fill=VERMILION, anchor="mm")
+            d.rounded_rectangle([x + cw - 76, y + 14, x + cw - 14, y + 76], radius=10, fill=(255, 250, 243), outline=ACCENT, width=4)
+            d.text((x + cw - 45, y + 45), "完", font=_font("YuGothB.ttc", 38), fill=ACCENT, anchor="mm")
 
     # stats footer
     y = H - 200
@@ -101,7 +101,7 @@ def build_card(owner, show_prices: bool) -> bytes:
         d.text((cx, y + 62), value, font=_font("georgiab.ttf", 58), fill=INK, anchor="mm")
         d.text((cx, y + 115), label, font=_font("georgia.ttf", 28), fill=MUTED, anchor="mm")
     site = settings.SITE_URL.replace("https://", "").replace("http://", "")
-    d.text((W / 2, H - 38), f"MangaShelf · {site}/u/{owner.username}", font=_font("georgia.ttf", 26), fill=VERMILION, anchor="mm")
+    d.text((W / 2, H - 38), f"MangaShelf · {site}/u/{owner.username}", font=_font("georgia.ttf", 26), fill=ACCENT, anchor="mm")
 
     buf = io.BytesIO()
     im.save(buf, "PNG", optimize=True)

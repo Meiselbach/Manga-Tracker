@@ -21,6 +21,7 @@ from social.models import friends_of
 
 from .forms import DeleteAccountForm, LoginForm, ProfileForm, SignupForm
 from .models import User
+from .theme import ACCENT_PRESETS
 
 VERIFY_SALT = "accounts.verify-email"
 VERIFY_MAX_AGE = 60 * 60 * 24 * 3  # 3 days
@@ -133,7 +134,7 @@ def settings_view(request):
             messages.info(request, f"Te hemos enviado un enlace para confirmar {user.email}.")
         messages.success(request, "Ajustes guardados.")
         return redirect("settings")
-    return render(request, "accounts/settings.html", {"form": form})
+    return render(request, "accounts/settings.html", {"form": form, "accent_presets": ACCENT_PRESETS})
 
 
 def collection_rows(user):

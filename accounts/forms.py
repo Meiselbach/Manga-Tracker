@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import User
+from .theme import DEFAULT_ACCENT
 
 
 class SignupForm(UserCreationForm):
@@ -27,14 +28,24 @@ class SignupForm(UserCreationForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("display_name", "bio", "email", "visibility", "show_prices", "show_notes", "email_notifications")
-        widgets = {"visibility": forms.RadioSelect}
+        fields = ("display_name", "bio", "email", "visibility", "show_prices", "show_notes", "email_notifications", "accent_color")
+        widgets = {"visibility": forms.RadioSelect, "accent_color": forms.TextInput(attrs={"type": "color"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # A colour input can't be empty, so it shows the default blue when the user hasn't picked one.
+        self.initial["accent_color"] = self.instance.accent_color or DEFAULT_ACCENT
+        self.fields["accent_color"].help_text = ""
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         if email and User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Ese email ya lo usa otra cuenta.")
         return email
+
+    def clean_accent_color(self):
+        color = self.cleaned_data["accent_color"].lower()
+        return "" if color == DEFAULT_ACCENT else color
 
 
 class LoginForm(AuthenticationForm):

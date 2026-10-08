@@ -124,3 +124,34 @@ def test_link_series_to_catalogue(client, user):
     entry.refresh_from_db()
     assert entry.series == target and entry.volumes.get().number == 3
     assert not Series.objects.filter(pk=mine.pk).exists()  # private leftover removed
+
+
+class TestAccentColor:
+    def settings_data(self, user, color):
+        return {"display_name": "", "bio": "", "email": user.email, "visibility": "friends", "accent_color": color}
+
+    def test_exact_colour_is_used_with_readable_text_on_top(self):
+        from accounts.theme import _rgb, accent_css, contrast
+
+        for picked, text in (("#ffff00", "#0b0b0d"), ("#0a0a40", "#ffffff"), ("#8c2a3c", "#ffffff")):
+            css = accent_css(picked)
+            assert re.findall(r"--accent:(#[0-9a-f]{6})", css) == [picked] * 3  # light, system dark, forced dark
+            assert f"--on-accent:{text}" in css
+            assert contrast(_rgb(picked), _rgb(text)) >= 4.5
+        assert accent_css("red; } body { display:none") == ""
+
+    def test_settings_saves_colour_and_pages_use_it(self, client, user):
+        client.force_login(user)
+        assert "--accent:" not in client.get(reverse("dashboard")).content.decode()  # default blue comes from app.css
+        client.post(reverse("settings"), self.settings_data(user, "#1F7A62"))
+        user.refresh_from_db()
+        assert user.accent_color == "#1f7a62"
+        assert "--accent:#1f7a62" in client.get(reverse("dashboard")).content.decode()
+
+    def test_picking_the_default_blue_clears_the_custom_colour(self, client, user):
+        user.accent_color = "#8c2a3c"
+        user.save()
+        client.force_login(user)
+        client.post(reverse("settings"), self.settings_data(user, "#2b4f8a"))
+        user.refresh_from_db()
+        assert user.accent_color == ""

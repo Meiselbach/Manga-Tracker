@@ -33,6 +33,21 @@
     <p class="small faint">Tus precios y comentarios siempre los ves tú. Estas opciones solo afectan a lo que ven los demás.</p>
     <div><button class="btn btn-accent" type="submit">Guardar ajustes</button></div>
   </section>
+  <section class="card card-pad stack rise" style="--i:2">
+    <h2>Apariencia</h2>
+    <div class="field">
+      <label class="label" for="{{ form.accent_color.id_for_label }}">Color de acento</label>
+      <div class="accent-picker">
+        {{ form.accent_color }}
+        <div class="swatches" role="group" aria-label="Colores sugeridos">
+          {% for name, hex in accent_presets %}<button type="button" class="swatch" data-color="{{ hex }}" style="--c:{{ hex }}" aria-label="{{ name }}" title="{{ name }}"></button>{% endfor %}
+        </div>
+      </div>
+      {{ form.accent_color.errors }}
+    </div>
+    <p class="small faint">Botones, enlaces y cifras destacadas usan exactamente este color. El texto encima se pone en blanco o negro según lo que se lea mejor.</p>
+    <div><button class="btn btn-accent" type="submit">Guardar ajustes</button></div>
+  </section>
 </form>
 <form id="resend-verification" method="post" action="{% url 'resend_verification' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'settings' %}"></form>
 

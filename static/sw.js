@@ -1,5 +1,5 @@
 /* MangaShelf service worker: keeps your collection readable without connection. */
-const VERSION = "ms-v1";
+const VERSION = "ms-v2";
 const SHELL = `${VERSION}-shell`;
 const PAGES = "ms-pages";        // pages you can open offline (cleared on logout)
 const IMAGES = "ms-images";      // covers, capped in size
@@ -56,9 +56,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App files: cache first.
+  // App files: network first so a new stylesheet or script shows up straight away; the cached copy is for offline.
   if (url.origin === self.location.origin && url.pathname.startsWith("/static/")) {
-    event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
     return;
   }
 
