@@ -128,6 +128,10 @@ CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hola@example.com")
 LEGAL_OWNER = os.environ.get("LEGAL_OWNER", "[Nombre y apellidos del titular]")
 LEGAL_ID = os.environ.get("LEGAL_ID", "[NIF]")
 LEGAL_ADDRESS = os.environ.get("LEGAL_ADDRESS", "[Dirección]")
+# Optional: a free Google Books API key makes unknown-ISBN lookups reliable (without it the shared quota runs out).
+GOOGLE_BOOKS_API_KEY = os.environ.get("GOOGLE_BOOKS_API_KEY", "")
+# Optional: donation link shown in the footer and settings (e.g. https://ko-fi.com/tu-usuario).
+DONATION_URL = os.environ.get("DONATION_URL", "")
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", f"MangaShelf <{CONTACT_EMAIL}>")
 if os.environ.get("EMAIL_HOST"):

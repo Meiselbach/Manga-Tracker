@@ -104,3 +104,28 @@ class BulkMarkForm(forms.Form):
 
 class ImportUploadForm(forms.Form):
     file = forms.FileField(label="Archivo Excel (.xlsx)", widget=forms.ClearableFileInput(attrs={"accept": ".xlsx"}))
+
+
+class UnknownIsbnForm(forms.Form):
+    """Details of a scanned book that isn't in the catalogue yet (pre-filled from Google Books / Open Library)."""
+
+    isbn = forms.CharField(max_length=17)
+    series_title = forms.CharField(label="Serie", max_length=200)
+    number = forms.IntegerField(label="Tomo", min_value=1, max_value=999, required=False)
+    author = forms.CharField(label="Mangaka", max_length=200, required=False)
+    publisher = forms.CharField(label="Editorial", max_length=100, required=False)
+    year = forms.IntegerField(label="Año", min_value=1950, max_value=2100, required=False)
+    price = forms.DecimalField(label="PVP (€)", max_digits=7, decimal_places=2, min_value=0, required=False)
+    cover_url = forms.URLField(max_length=500, required=False, assume_scheme="https")
+
+    def clean_isbn(self):
+        from .catalog.base import isbn13
+
+        isbn = isbn13(self.cleaned_data["isbn"])
+        if not isbn:
+            raise forms.ValidationError("el ISBN no es válido.")
+        return isbn
+
+    def clean_cover_url(self):
+        url = self.cleaned_data["cover_url"]
+        return url if url.startswith("https://") else ""

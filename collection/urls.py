@@ -19,6 +19,7 @@ urlpatterns = [
     path("escanear/", features.scan, name="scan"),
     path("escanear/buscar/", features.isbn_lookup, name="isbn_lookup"),
     path("escanear/anadir/", features.isbn_add, name="isbn_add"),
+    path("escanear/nuevo/", features.isbn_create, name="isbn_create"),
     path("novedades/", features.releases, name="releases"),
     path("deseos/", features.wishlist, name="wishlist"),
     path("deseos/anadir/", features.wish_add, name="wish_add"),

@@ -14,8 +14,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .catalog.base import isbn13, variant_rank
-from .models import CatalogVolume, Notification, Review, Series, UserSeries, Volume, Wish
+from .catalog.base import get_publisher, isbn13, variant_rank
+from .forms import UnknownIsbnForm
+from .isbn_sources import lookup_isbn
+from .models import CatalogVolume, Notification, Publisher, Review, Series, UserSeries, Volume, Wish
 from .stats import collection_stats, summarize, user_collection
 
 
@@ -50,6 +52,9 @@ def isbn_lookup(request):
             entry = UserSeries.objects.filter(user=request.user, series=vol.series).first()
             ctx["entry"] = entry
             ctx["owned"] = bool(entry and entry.volumes.filter(number=vol.number, owned=True).exists())
+        else:
+            ctx["guess"] = lookup_isbn(isbn)
+            ctx["publishers"] = Publisher.objects.order_by("name").values_list("name", flat=True)
     return render(request, "collection/_scan_result.html", ctx)
 
 
@@ -62,18 +67,16 @@ def _isbn10_to_13(raw):
     return core + str(check)
 
 
-@login_required
-@require_POST
-def isbn_add(request):
-    vol = get_object_or_404(CatalogVolume, pk=request.POST.get("volume"))
-    entry, created = UserSeries.objects.get_or_create(
+def _add_owned(request, vol: CatalogVolume, paid_pvp: bool) -> UserSeries:
+    """Mark a catalogue volume as owned, creating the series in the user's collection if needed."""
+    entry, _ = UserSeries.objects.get_or_create(
         user=request.user,
         series=vol.series,
         defaults={"price_per_volume": vol.price or Decimal("0"), "status": UserSeries.Status.IN_PROGRESS},
     )
     volume = entry.volumes.filter(number=vol.number).first() or Volume(user_series=entry, number=vol.number)
     volume.owned = True
-    if vol.price and volume.price_paid is None and request.POST.get("paid_pvp"):
+    if vol.price and volume.price_paid is None and paid_pvp:
         volume.price_paid = vol.price
     volume.save()
     entry.save(update_fields=["updated_at"])
@@ -81,8 +84,56 @@ def isbn_add(request):
     scanned = request.session.get("scanned", [])
     scanned.append({"title": vol.title, "series": entry.pk})
     request.session["scanned"] = scanned[-20:]
+    return entry
+
+
+@login_required
+@require_POST
+def isbn_add(request):
+    vol = get_object_or_404(CatalogVolume, pk=request.POST.get("volume"))
+    _add_owned(request, vol, bool(request.POST.get("paid_pvp")))
     messages.success(request, f"«{vol.title}» añadido a tu colección.")
     return redirect(_safe_next(request, "scan"))
+
+
+@login_required
+@require_POST
+def isbn_create(request):
+    """A scanned ISBN we didn't know: the user confirms the details and it joins the shared catalogue."""
+    form = UnknownIsbnForm(request.POST)
+    if not form.is_valid():
+        first = next(iter(form.errors.values()))[0]
+        messages.error(request, f"No he podido añadirlo: {first}")
+        return redirect("scan")
+    data = form.cleaned_data
+    isbn = data["isbn"]
+    vol = CatalogVolume.objects.filter(isbn=isbn).first()  # someone else added it meanwhile
+    if not vol:
+        publisher = get_publisher(data["publisher"]) if data["publisher"] else None
+        series = (
+            Series.objects.filter(title__iexact=data["series_title"], publisher=publisher).first()
+            or Series.objects.create(
+                title=data["series_title"], author=data["author"], publisher=publisher, source="user", created_by=request.user
+            )
+        )
+        number = data["number"] or 1
+        vol = CatalogVolume.objects.create(
+            series=series,
+            number=number,
+            title=f"{series.title} {number}",
+            isbn=isbn,
+            price=data["price"],
+            cover_url=data["cover_url"],
+            release_date=date(data["year"], 1, 1) if data["year"] else None,
+            source="user",
+            source_id=isbn,
+        )
+        if not series.cover_url and vol.cover_url:
+            series.cover_url = vol.cover_url
+            series.save(update_fields=["cover_url"])
+    _add_owned(request, vol, bool(request.POST.get("paid_pvp")))
+    messages.success(request, f"«{vol.title}» añadido a tu colección y al catálogo. ¡Gracias por completarlo!")
+    return redirect("scan")
 
 
 # --- Release calendar ----------------------------------------------------------------------------
