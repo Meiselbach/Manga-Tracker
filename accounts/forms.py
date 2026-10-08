@@ -28,7 +28,7 @@ class SignupForm(UserCreationForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("display_name", "bio", "email", "visibility", "show_prices", "show_notes", "email_notifications", "accent_color")
+        fields = ("display_name", "bio", "email", "visibility", "show_prices", "show_notes", "email_notifications", "accent_color", "monthly_budget")
         widgets = {"visibility": forms.RadioSelect, "accent_color": forms.TextInput(attrs={"type": "color"})}
 
     def __init__(self, *args, **kwargs):

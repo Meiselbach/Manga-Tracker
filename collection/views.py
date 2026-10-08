@@ -14,6 +14,7 @@ from .forms import BulkMarkForm, ImportUploadForm, SeriesEntryForm, VolumeForm
 from .catalog.base import variant_rank
 from .features import review_context
 from social.activity import friends_activity
+from .budget import month_budget
 from .importer import WorkbookError, apply_import, find_or_create_series, parse_spec, parse_workbook
 from .models import Language, Publisher, Series, UserSeries, Volume, Wish
 from .stats import collection_stats, summarize, user_collection
@@ -58,7 +59,12 @@ def build_dashboard_context(summaries):
 def dashboard(request):
     summaries = [summarize(e) for e in user_collection(request.user)]
     ctx = build_dashboard_context(summaries)
-    ctx.update(owner=request.user, show_prices=True, friends_activity=friends_activity(request.user, limit=8))
+    ctx.update(
+        owner=request.user,
+        show_prices=True,
+        friends_activity=friends_activity(request.user, limit=8),
+        budget=month_budget(request.user),
+    )
     return render(request, "collection/dashboard.html", ctx)
 
 

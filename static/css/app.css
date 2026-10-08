@@ -1026,3 +1026,15 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 .share-row input { flex: 1; min-width: 220px; min-height: 32px; font-size: 13px; }
 .affinity-pct { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 .suggest a > span { display: grid; gap: 2px; min-width: 0; }
+
+/* ---------- monthly budget (dashboard) ---------- */
+
+.budget-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 24px; }
+.budget-figures .v { font: 600 26px/1.1 var(--font-num); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.budget-figures .v.over { color: var(--accent); }
+.budget-figures .l { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.budget-bar { position: relative; height: 8px; margin-top: 16px; border-radius: var(--radius-pill); background: var(--bg-2); overflow: hidden; }
+.budget-bar span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.budget-bar .proj { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.budget-bar .spent { background: var(--accent); }
+.budget-warn { margin: 10px 0 0; color: var(--accent); }

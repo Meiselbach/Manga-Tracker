@@ -48,6 +48,12 @@
     <p class="small faint">Botones, enlaces y cifras destacadas usan exactamente este color. El texto encima se pone en blanco o negro según lo que se lea mejor.</p>
     <div><button class="btn btn-accent" type="submit">Guardar ajustes</button></div>
   </section>
+  <section class="card card-pad stack rise" style="--i:2">
+    <h2>Presupuesto</h2>
+    {% include "_field.html" with field=form.monthly_budget %}
+    <p class="small faint">En el panel verás lo que llevas gastado este mes, lo que sale de tus series y si te pasas.</p>
+    <div><button class="btn btn-accent" type="submit">Guardar ajustes</button></div>
+  </section>
 </form>
 <form id="resend-verification" method="post" action="{% url 'resend_verification' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'settings' %}"></form>
 

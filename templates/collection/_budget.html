@@ -1,0 +1,23 @@
+{% load manga %}
+<section class="card card-pad budget rise" style="margin-top:20px; --i:2">
+  <div class="section-title">
+    <h2>Gasto de {{ budget.month_name }}</h2>
+    {% if budget.budget is None %}<a href="{% url 'settings' %}">Poner presupuesto</a>{% else %}<span class="small faint">Presupuesto: {{ budget.budget|euro }}</span>{% endif %}
+  </div>
+  <div class="budget-figures">
+    <div><div class="v">{{ budget.spent|euro }}</div><div class="l">gastado · {{ budget.bought }} tomo{{ budget.bought|pluralize }}</div></div>
+    <div><div class="v">{{ budget.upcoming_cost|euro }}</div><div class="l">por salir de tus series · {{ budget.upcoming|length }} tomo{{ budget.upcoming|length|pluralize }}</div></div>
+    {% if budget.budget is not None %}
+    <div><div class="v{% if budget.over %} over{% endif %}">{% if budget.left >= 0 %}{{ budget.left|euro }}{% else %}−{{ budget.left|euro|cut:"-" }}{% endif %}</div><div class="l">{% if budget.left >= 0 %}te quedan{% else %}te has pasado{% endif %}</div></div>
+    {% endif %}
+  </div>
+  {% if budget.budget is not None %}
+  <div class="budget-bar" role="img" aria-label="Gastado {{ budget.spent_pct }} % del presupuesto; con lo que sale este mes, {{ budget.projected_pct }} %">
+    <span class="proj" style="width: {{ budget.projected_pct }}%"></span><span class="spent" style="width: {{ budget.spent_pct }}%"></span>
+  </div>
+  {% if budget.over %}<p class="small budget-warn">Con lo que sale este mes de tus series ({{ budget.projected|euro }}) te pasarías del presupuesto.</p>{% endif %}
+  {% endif %}
+  {% if budget.upcoming %}
+  <div class="small faint" style="margin-top:12px">Este mes salen: {% for cv, price in budget.upcoming|slice:":6" %}{{ cv.series.title }} {{ cv.number }} ({{ cv.release_date|date:"j M" }}){% if not forloop.last %}, {% endif %}{% endfor %}{% if budget.upcoming|length > 6 %} y {{ budget.upcoming|length|add:"-6" }} más{% endif %}.</div>
+  {% endif %}
+</section>

@@ -30,6 +30,10 @@ class User(AbstractUser):
     )
     # Secret part of the public gift-list link (/regalos/<token>/); empty = the wishlist isn't shared.
     wishlist_token = models.CharField(max_length=32, blank=True, db_index=True)
+    monthly_budget = models.DecimalField(
+        "presupuesto mensual (€)", max_digits=7, decimal_places=2, null=True, blank=True,
+        help_text="Cuánto quieres gastar en manga al mes. Vacío = sin presupuesto.",
+    )
 
     @property
     def name(self):
