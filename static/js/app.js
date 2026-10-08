@@ -50,6 +50,20 @@
     document.querySelectorAll(".accent-picker .swatch").forEach((s) => s.setAttribute("aria-pressed", String(s.dataset.color === e.target.value)));
   });
 
+  // ---- Copy-to-clipboard buttons ---------------------------------------------------------------
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      const label = btn.textContent;
+      btn.textContent = "Copiado";
+      setTimeout(() => (btn.textContent = label), 1500);
+    } catch (_) {
+      btn.previousElementSibling?.select?.();
+    }
+  });
+
   // ---- Modal driven by htmx ----------------------------------------------------------------
   const modal = () => document.getElementById("modal");
   document.addEventListener("htmx:afterSwap", (e) => {

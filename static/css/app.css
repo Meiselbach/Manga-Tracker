@@ -1018,3 +1018,9 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 .unknown-isbn { display: flex; gap: 18px; align-items: flex-start; }
 .guess-cover { width: 92px; flex: none; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 3px 5px 5px 3px; background: var(--surface-2); }
 @media (max-width: 520px) { .unknown-isbn { flex-direction: column; } }
+
+/* ---------- gift list sharing ---------- */
+
+.share-box { display: grid; gap: 14px; margin-bottom: 28px; }
+.share-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.share-row input { flex: 1; min-width: 220px; min-height: 32px; font-size: 13px; }

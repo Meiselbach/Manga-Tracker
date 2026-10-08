@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Lista de regalos de {{ owner.name }}{% endblock %}
+{% block description %}Los tomos de manga que {{ owner.name }} quiere. Apunta el que vas a regalar para no repetir.{% endblock %}
+{% block og_title %}Lista de regalos de {{ owner.name }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Lista de regalos</span>
+    <h1>Lo que quiere {{ owner.name }}</h1>
+    <p class="muted" style="margin-top:10px; max-width:60ch">Si vas a regalarle un tomo, apúntalo aquí para que nadie más lo compre. {{ owner.name }} no verá quién ni qué: la sorpresa se mantiene.</p>
+  </div>
+</div>
+
+{% if not free and not taken %}
+<div class="card empty"><div class="kanji">願</div><h2>Lista vacía</h2><p>{{ owner.name }} no tiene nada en su lista ahora mismo.</p></div>
+{% endif %}
+
+{% if free %}
+<div class="wish-list" style="margin-bottom:28px">
+  {% for w in free %}
+  <div class="card wish">
+    <span class="vol owned{% if w.cat.cover_url %} has-cover{% endif %}" style="--h: {{ w.series.hue }}; width:54px">{% if w.cat.cover_url %}<img class="vol-cover" src="{{ w.cat.cover_url|thumb:160 }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}<span class="no">{{ w.number|default:"?" }}</span></span>
+    <div style="min-width:0">
+      <strong>{{ w.series.title }}{% if w.number %} {{ w.number }}{% else %} (el siguiente tomo){% endif %}</strong>
+      <div class="small faint">{{ w.series.publisher.name|default:"" }}{% if w.cat.price %} · {{ w.cat.price|euro }}{% endif %}{% if w.cat.isbn %} · ISBN {{ w.cat.isbn }}{% endif %}</div>
+    </div>
+    <div class="row" style="gap:6px; margin-left:auto">
+      {% if w.cat.shop_url %}<a class="btn btn-sm btn-ghost" href="{{ w.cat.shop_url }}" target="_blank" rel="noopener">Dónde comprarlo ↗</a>{% endif %}
+      <form method="post" action="{% url 'gift_reserve' token w.pk %}" class="row" style="gap:6px">{% csrf_token %}
+        <input type="text" name="name" placeholder="Tu nombre (opcional)" maxlength="60" aria-label="Tu nombre" style="width:170px; min-height:32px">
+        <button class="btn btn-sm btn-accent" type="submit">Lo regalo yo</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if taken %}
+<div class="section-title"><h2>Ya los regala alguien</h2></div>
+<div class="wish-list">
+  {% for w in taken %}
+  <div class="card wish" style="opacity:.7">
+    <div style="min-width:0"><strong>{{ w.series.title }}{% if w.number %} {{ w.number }}{% endif %}</strong>
+      <div class="small faint">{% if w.mine %}Lo regalas tú{% if w.reserved_by %} ({{ w.reserved_by }}){% endif %}{% else %}Lo regala {{ w.reserved_by|default:"otra persona" }}{% endif %}</div></div>
+    {% if w.mine %}<form method="post" action="{% url 'gift_reserve' token w.pk %}" style="margin-left:auto">{% csrf_token %}<input type="hidden" name="undo" value="1"><button class="btn btn-sm btn-ghost" type="submit">Ya no lo regalo</button></form>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<p class="small faint" style="margin-top:28px">Hecho con <a href="{% url 'home' %}">MangaShelf</a>, la estantería de tu colección de manga.</p>
+{% endblock %}

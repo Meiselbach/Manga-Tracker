@@ -11,6 +11,22 @@
   <a class="btn btn-ghost" href="{% url 'releases' %}">Ver novedades</a>
 </div>
 
+<section class="card card-pad share-box rise">
+  <div>
+    <h2>Lista de regalos</h2>
+    <p class="small muted">Comparte un enlace para que familia y amigos sepan qué regalarte. Pueden apuntar el tomo que compran para no repetir, y tú no verás cuál: la sorpresa se mantiene.</p>
+  </div>
+  {% if share_url %}
+  <div class="share-row">
+    <input type="text" value="{{ share_url }}" readonly aria-label="Enlace a tu lista de regalos" onclick="this.select()">
+    <button class="btn btn-sm btn-accent" type="button" data-copy="{{ share_url }}">Copiar</button>
+    <form method="post" action="{% url 'wishlist_share' %}">{% csrf_token %}<input type="hidden" name="off" value="1"><button class="btn btn-sm btn-ghost" type="submit">Dejar de compartir</button></form>
+  </div>
+  {% else %}
+  <form method="post" action="{% url 'wishlist_share' %}">{% csrf_token %}<button class="btn btn-accent" type="submit">Crear enlace para compartir</button></form>
+  {% endif %}
+</section>
+
 {% if not count %}
 <div class="card empty"><div class="kanji">願</div><h2>Tu lista está vacía</h2>
 <p>Añade tomos desde la ficha de cada serie («♡ Lo quiero» en los que te faltan), desde las novedades o desde el catálogo.</p></div>

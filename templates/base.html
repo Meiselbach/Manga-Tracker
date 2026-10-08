@@ -11,6 +11,7 @@
   <meta property="og:image" content="{% block og_image %}{{ SITE_URL }}{% static 'img/og.png' %}{% endblock %}">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  {% block head_extra %}{% endblock %}
   <meta name="theme-color" content="#2b4f8a">
   <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
   <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">

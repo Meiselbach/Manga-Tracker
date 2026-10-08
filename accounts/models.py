@@ -28,6 +28,8 @@ class User(AbstractUser):
         validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$", "Usa un color en formato #RRGGBB.")],
         help_text="Vacío = el azul de MangaShelf.",
     )
+    # Secret part of the public gift-list link (/regalos/<token>/); empty = the wishlist isn't shared.
+    wishlist_token = models.CharField(max_length=32, blank=True, db_index=True)
 
     @property
     def name(self):

@@ -171,6 +171,10 @@ class Wish(models.Model):
     priority = models.PositiveSmallIntegerField("prioridad", choices=Priority.choices, default=Priority.MEDIUM)
     note = models.CharField("nota", max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Gift list: someone with the shared link says they'll buy it. Never shown to the owner, to keep the surprise.
+    reserved_by = models.CharField("lo regala", max_length=60, blank=True)
+    reserved_key = models.CharField(max_length=32, blank=True)  # lets the same visitor undo it
+    reserved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["priority", "created_at"]

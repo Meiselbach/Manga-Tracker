@@ -11,7 +11,7 @@ const SHELL_FILES = [
   "/static/vendor/htmx-2.0.4.min.js",
   "/static/img/icon-192.png",
 ];
-const NEVER_CACHE = ["/cuenta/", "/admin/", "/sugerencias/", "/importar/", "/escanear/"];
+const NEVER_CACHE = ["/cuenta/", "/admin/", "/sugerencias/", "/importar/", "/escanear/", "/regalos/"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
