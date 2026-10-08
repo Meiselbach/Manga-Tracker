@@ -23,9 +23,10 @@ def build_year_card(user, s: dict) -> bytes:
 
     d.rounded_rectangle([80, 90, 170, 180], radius=18, fill=ACCENT)
     d.text((125, 135), "棚", font=_font("YuGothB.ttc", 58), fill=(11, 18, 32), anchor="mm")
-    d.text((200, 100), "Mi año en manga", font=_font("georgia.ttf", 40), fill=MUTED)
+    d.text((200, 100), s.get("heading", "Mi año en manga"), font=_font("georgia.ttf", 40), fill=MUTED)
     d.text((200, 140), user.name[:24], font=_font("georgiab.ttf", 44), fill=INK)
-    d.text((80, 260), str(s["year"]), font=_font("georgiab.ttf", 260), fill=ACCENT)
+    big = s.get("big_label", str(s["year"]))
+    d.text((80, 260), big, font=_font("georgiab.ttf", 260 if len(big) <= 4 else 190), fill=ACCENT)
 
     rows = [
         (f"{s['added']}", "tomos nuevos en la estantería"),
@@ -45,7 +46,7 @@ def build_year_card(user, s: dict) -> bytes:
         facts.append(("Mangaka del año", s["top_author"][0]))
     if s["top_read"]:
         facts.append(("Serie más leída", s["top_read"][0].series.title))
-    if s["top_month"]:
+    if s.get("top_month"):
         facts.append(("Mes más comprador", s["top_month"][0].capitalize()))
     if s["favorite"]:
         facts.append(("Tu favorita", f"{s['favorite'].series.title} · {s['favorite'].rating}/5"))

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Mi mes en manga · {{ s.month_name|capfirst }} {{ s.year }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Mi mes en manga</span>
+    <h1>{{ s.month_name|capfirst }} {{ s.year }}</h1>
+  </div>
+  <div class="row">
+    <a class="btn btn-ghost btn-sm" href="{% url 'month_review_month' prev.year prev.month %}">← {{ prev|date:"F" }}</a>
+    {% if next %}<a class="btn btn-ghost btn-sm" href="{% url 'month_review_month' next.year next.month %}">{{ next|date:"F" }} →</a>{% endif %}
+    <a class="btn btn-accent btn-sm" href="{% url 'month_review_image' s.year s.month %}?descargar=1">Descargar imagen</a>
+  </div>
+</div>
+
+{% if not s.added and not s.read %}
+<div class="card empty"><div class="kanji">月</div><h2>Mes tranquilo</h2><p>Este mes no has añadido ni leído tomos. Marca tus compras con fecha y tus lecturas para tener tu resumen.</p></div>
+{% else %}
+<div class="stats">
+  <div class="card stat"><span class="eyebrow">Tomos nuevos</span><div class="value">{{ s.added }}</div></div>
+  <div class="card stat"><span class="eyebrow">Leídos</span><div class="value">{{ s.read }}</div><div class="sub">unas {{ s.hours }} horas de lectura</div></div>
+  <div class="card stat"><span class="eyebrow">Gastado</span><div class="value">{{ s.spent|euro }}</div><div class="sub">{% if s.prev_spent %}{% if s.spent_diff > 0 %}{{ s.spent_diff|euro }} más{% elif s.spent_diff < 0 %}{{ s.spent_diff|euro|cut:"-" }} menos{% else %}igual{% endif %} que el mes anterior{% else %}el mes anterior no gastaste nada{% endif %}</div></div>
+  <div class="card stat"><span class="eyebrow">Series</span><div class="value">{{ s.series_completed|length }}</div><div class="sub">completada{{ s.series_completed|length|pluralize }} · {{ s.series_started|length }} empezada{{ s.series_started|length|pluralize }}</div></div>
+</div>
+
+{% if s.covers %}
+<section class="card card-pad" style="margin-top:20px">
+  <div class="section-title"><h2>Lo que entró en tu estantería</h2></div>
+  <div class="month-covers">
+    {% for e, v, cover in s.covers %}
+    <a href="{% url 'series_detail' e.pk %}" title="{{ e.series.title }} {{ v.number }}" class="vol owned{% if cover %} has-cover{% endif %}" style="--h: {{ e.series.hue }}">{% if cover %}<img class="vol-cover" src="{{ cover|thumb:200 }}" alt="{{ e.series.title }} {{ v.number }}" loading="lazy" referrerpolicy="no-referrer">{% endif %}<span class="no">{{ v.number }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="grid-2" style="margin-top:20px">
+  <section class="card card-pad stack">
+    <h2>Lo más destacado</h2>
+    {% if s.top_read %}<p style="margin:0"><span class="small faint">Serie más leída</span><br><b>{{ s.top_read.0.series.title }}</b> · {{ s.top_read.1 }} tomo{{ s.top_read.1|pluralize }}</p>{% endif %}
+    {% if s.top_author %}<p style="margin:0"><span class="small faint">Mangaka del mes</span><br><b>{{ s.top_author.0 }}</b></p>{% endif %}
+    {% if s.favorite %}<p style="margin:0"><span class="small faint">Tu mejor nota</span><br><b>{{ s.favorite.series.title }}</b> · {{ s.favorite.rating }}/5</p>{% endif %}
+    {% if s.series_completed %}<p style="margin:0"><span class="small faint">Completadas</span><br>{% for e in s.series_completed %}<b>{{ e.series.title }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </section>
+  <section class="card card-pad stack">
+    <h2>Compártelo</h2>
+    <img class="share-year" src="{% url 'month_review_image' s.year s.month %}" alt="Imagen de tu mes en manga" style="max-width:260px; border-radius:6px" loading="lazy">
+    <div><a class="btn btn-ghost btn-sm" href="{% url 'month_review_image' s.year s.month %}?descargar=1">Descargar para historias</a></div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
