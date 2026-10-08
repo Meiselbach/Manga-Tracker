@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load manga %}
+{% block title %}Joyas de {{ owner.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow">Joyas de la estantería</span>
+    <h1>{% if owner == user %}Tus joyas{% else %}Las joyas de {{ owner.name }}{% endif %}</h1>
+    <p class="muted" style="margin-top:10px; max-width:62ch">Primeras ediciones, ediciones especiales, tomos firmados y los que se agotaron después de comprarlos.{% if owner == user %} Márcalas desde la ficha de cada tomo (el lápiz) y añade una foto como prueba.{% endif %}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{% url 'profile' owner.username %}">Ver perfil</a>
+</div>
+
+{% if not marked and not in_time %}
+<div class="card empty"><div class="kanji">宝</div><h2>Aún no hay joyas</h2><p>{% if owner == user %}Abre un tomo de tu colección y marca si es primera edición, especial o firmado.{% else %}{{ owner.name }} todavía no ha marcado ninguna.{% endif %}</p></div>
+{% endif %}
+
+{% if marked %}
+<div class="gems">
+  {% for v in marked %}
+  <div class="card gem">
+    {% if v.gem_photo %}<a href="{{ v.gem_photo.url }}" target="_blank" rel="noopener"><img src="{{ v.gem_photo.url }}" alt="Foto de {{ v.user_series.series.title }} {{ v.number }}" loading="lazy"></a>{% endif %}
+    <div class="card-pad" style="padding:14px">
+      <strong>{{ v.user_series.series.title }} {{ v.number }}</strong>
+      <div class="small faint">{{ v.user_series.series.publisher.name|default:"" }}</div>
+      <div class="row" style="gap:6px; margin-top:8px"><span class="pill st-progress">{{ v.get_gem_display }}</span>{% if v.gem_photo %}<span class="pill st-done">Con foto</span>{% endif %}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if in_time %}
+<section style="margin-top:28px">
+  <div class="section-title"><h2>Lo pillaste a tiempo</h2><span class="small faint">Agotados en la editorial después de comprarlos</span></div>
+  <div class="row">{% for v, cv in in_time %}<span class="chip">{{ v.user_series.series.title }} {{ v.number }}</span>{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

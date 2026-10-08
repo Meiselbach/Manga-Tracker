@@ -1079,3 +1079,10 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 
 .month-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px; }
 .month-covers .vol { text-decoration: none; }
+
+/* ---------- gems ---------- */
+
+.gem-box summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+.gems { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.gem { overflow: hidden; }
+.gem img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--surface-2); }

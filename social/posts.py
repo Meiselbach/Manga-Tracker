@@ -26,15 +26,19 @@ class PostForm(forms.Form):
     shelf = forms.BooleanField(required=False)
 
     def clean_image(self):
-        upload = self.cleaned_data["image"]
-        if upload.size > MAX_UPLOAD:
-            raise forms.ValidationError("La foto pesa demasiado (máximo 8 MB).")
-        try:
-            img = Image.open(upload)
-            img.verify()
-        except (UnidentifiedImageError, OSError, SyntaxError):
-            raise forms.ValidationError("Eso no parece una foto (usa JPG, PNG o WEBP).")
-        return upload
+        return validate_photo(self.cleaned_data["image"])
+
+
+def validate_photo(upload):
+    """Reject files that are too big or aren't images. Used by every photo upload."""
+    if upload.size > MAX_UPLOAD:
+        raise forms.ValidationError("La foto pesa demasiado (máximo 8 MB).")
+    try:
+        img = Image.open(upload)
+        img.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError):
+        raise forms.ValidationError("Eso no parece una foto (usa JPG, PNG o WEBP).")
+    return upload
 
 
 def clean_photo(upload) -> ContentFile:

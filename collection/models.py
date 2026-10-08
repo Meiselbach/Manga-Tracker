@@ -95,8 +95,20 @@ class UserSeries(models.Model):
         return self.status in self.WANTED_STATUSES
 
 
+def gem_photo_path(instance, filename):
+    import uuid
+
+    return f"joyas/{instance.user_series.user_id}/{uuid.uuid4().hex}.jpg"
+
+
 class Volume(models.Model):
     """State of one numbered volume in a user's series. Rows only exist once something is set."""
+
+    class Gem(models.TextChoices):
+        FIRST_EDITION = "first_edition", "Primera edición"
+        SPECIAL = "special", "Edición especial o limitada"
+        SIGNED = "signed", "Firmado"
+        RARE = "rare", "Difícil de encontrar"
 
     user_series = models.ForeignKey(UserSeries, on_delete=models.CASCADE, related_name="volumes")
     number = models.PositiveSmallIntegerField("tomo")
@@ -108,6 +120,10 @@ class Volume(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     read_on = models.DateField("leído el", null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # «Joyas de la estantería»: something special about this copy, optionally proven with a photo
+    # (e.g. the credits page that says «Primera edición»).
+    gem = models.CharField("es una joya", max_length=20, choices=Gem.choices, blank=True)
+    gem_photo = models.ImageField("foto que lo demuestra", upload_to=gem_photo_path, blank=True)
 
     class Meta:
         ordering = ["number"]
@@ -118,7 +134,7 @@ class Volume(models.Model):
 
     @property
     def is_blank(self):
-        return not (self.owned or self.read or self.comment or self.price_paid is not None or self.acquired_on)
+        return not (self.owned or self.read or self.comment or self.price_paid is not None or self.acquired_on or self.gem)
 
     def save(self, *args, **kwargs):
         # Remember when a volume was marked as read (for reading stats and friends' activity).

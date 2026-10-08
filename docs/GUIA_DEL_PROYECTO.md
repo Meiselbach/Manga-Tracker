@@ -276,6 +276,8 @@ Todas las series con tomos de editorial, buscables y filtrables, con portada y "
 
 - **Mi mes en manga** (`features.month_summary`, `/mi-mes/`): resumen mensual (tomos nuevos con sus portadas, leídos, horas, gasto comparado con el mes anterior, series empezadas y completadas, serie más leída, mangaka y mejor nota) e imagen 1080×1920 con el mismo diseño que la anual. Los primeros 5 días del mes muestra el mes anterior.
 
+- **Joyas de la estantería** (`collection/gems.py`, `Volume.gem`, `Volume.gem_photo`): en el formulario de cada tomo se marca si es primera edición, especial, firmado o difícil de encontrar, con foto opcional como prueba (mismo tratamiento que las fotos de compras). `/joyas/<usuario>/` las muestra (respeta la privacidad) junto a «Lo pillaste a tiempo»: tomos que tienes y que la editorial agotó después de comprarlos.
+
 ## 8. El catálogo de editoriales (importadores)
 
 ### 8.1 Por qué existe

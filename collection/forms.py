@@ -83,12 +83,16 @@ class SeriesEntryForm(forms.Form):
 class VolumeForm(forms.ModelForm):
     class Meta:
         model = Volume
-        fields = ["owned", "read", "price_paid", "acquired_on", "comment"]
+        fields = ["owned", "read", "price_paid", "acquired_on", "comment", "gem"]
         widgets = {
             "acquired_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "comment": forms.Textarea(attrs={"rows": 4, "placeholder": "Edición con sobrecubierta, lo compré en el Salón…"}),
             "price_paid": forms.NumberInput(attrs={"step": "0.01", "placeholder": "Por defecto, el precio de la serie"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["gem"].choices = [("", "No, es un tomo normal"), *Volume.Gem.choices]
 
 
 class BulkMarkForm(forms.Form):
@@ -129,3 +133,13 @@ class UnknownIsbnForm(forms.Form):
     def clean_cover_url(self):
         url = self.cleaned_data["cover_url"]
         return url if url.startswith("https://") else ""
+
+
+class GemPhotoForm(forms.Form):
+    gem_photo = forms.FileField(required=False)
+
+    def clean_gem_photo(self):
+        from social.posts import validate_photo
+
+        upload = self.cleaned_data.get("gem_photo")
+        return validate_photo(upload) if upload else None

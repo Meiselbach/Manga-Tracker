@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_POST
 
-from .forms import BulkMarkForm, ImportUploadForm, SeriesEntryForm, VolumeForm
+from .forms import BulkMarkForm, GemPhotoForm, ImportUploadForm, SeriesEntryForm, VolumeForm
 from .catalog.base import variant_rank
 from .features import review_context
 from social.activity import friends_activity
@@ -379,8 +379,18 @@ def volume_edit(request, pk, number):
     vol = entry.volumes.filter(number=number).first() or Volume(user_series=entry, number=number)
     if request.method == "POST":
         form = VolumeForm(request.POST, instance=vol)
-        if form.is_valid():
-            _save_volume(form.save(commit=False))
+        photo = GemPhotoForm(request.POST, request.FILES)
+        if form.is_valid() and photo.is_valid():
+            vol = form.save(commit=False)
+            if photo.cleaned_data["gem_photo"] and vol.gem:
+                from social.posts import clean_photo
+
+                if vol.gem_photo:
+                    vol.gem_photo.delete(save=False)
+                vol.gem_photo.save("joya.jpg", clean_photo(photo.cleaned_data["gem_photo"]), save=False)
+            elif not vol.gem and vol.gem_photo:
+                vol.gem_photo.delete(save=False)
+            _save_volume(vol)
             entry.save(update_fields=["updated_at"])
             return _tile_response(request, pk, number, close_modal=True)
     else:

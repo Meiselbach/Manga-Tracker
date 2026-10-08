@@ -1,4 +1,4 @@
-{% load manga %}<form class="modal-body stack" hx-post="{% url 'volume_edit' entry.pk number %}" hx-target="#vol-{{ number }}" hx-swap="outerHTML">
+{% load manga %}<form class="modal-body stack" hx-post="{% url 'volume_edit' entry.pk number %}" hx-target="#vol-{{ number }}" hx-swap="outerHTML" hx-encoding="multipart/form-data">
   <div class="modal-head">
     <div class="vol{% if form.instance.owned %} owned{% endif %}{% if cat.cover_url %} has-cover{% endif %}" style="--h: {{ entry.series.hue }}">{% if cat.cover_url %}<img class="vol-cover" src="{{ cat.cover_url|thumb:160 }}" alt="" referrerpolicy="no-referrer">{% endif %}<span class="no">{{ number }}</span></div>
     <div style="min-width:0">
@@ -23,6 +23,15 @@
     {% include "_field.html" with field=form.price_paid %}
     {% include "_field.html" with field=form.acquired_on %}
   </div>
+  <details class="gem-box"{% if form.instance.gem %} open{% endif %}>
+    <summary>¿Es una joya? Primera edición, edición especial, firmado…</summary>
+    <div class="grid-2" style="gap:14px; margin-top:12px">
+      {% include "_field.html" with field=form.gem %}
+      <div class="field"><label for="gem-photo">Foto que lo demuestra (opcional)</label>
+        <input id="gem-photo" type="file" name="gem_photo" accept="image/jpeg,image/png,image/webp" capture="environment">
+        <span class="help">Por ejemplo, la página de créditos donde pone «Primera edición».{% if form.instance.gem_photo %} Ya tiene foto: <a href="{{ form.instance.gem_photo.url }}" target="_blank" rel="noopener">verla</a>.{% endif %}</span></div>
+    </div>
+  </details>
   <div class="spread" style="margin-top:22px">
     <button type="button" class="btn btn-ghost" data-close-modal>Cancelar</button>
     <button type="submit" class="btn btn-accent">Guardar</button>
