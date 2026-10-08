@@ -40,7 +40,7 @@
       <span class="vol owned{% if w.cat.cover_url %} has-cover{% endif %}" style="--h: {{ w.series.hue }}; width:54px">{% if w.cat.cover_url %}<img class="vol-cover" src="{{ w.cat.cover_url|thumb:160 }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}<span class="no">{{ w.number|default:"?" }}</span></span>
       <div style="min-width:0">
         <strong>{{ w.series.title }}{% if w.number %} {{ w.number }}{% endif %}</strong>
-        <div class="small faint">{{ w.series.publisher.name|default:"" }}{% if w.cat.price %} · {{ w.cat.price|euro }}{% endif %}{% if w.cat.release_date %} · {{ w.cat.release_date|date:"M Y" }}{% endif %}</div>
+        <div class="small faint">{{ w.series.publisher.name|default:"" }}{% if w.cat.price %} · {{ w.cat.price|euro }}{% endif %}{% if w.cat.release_date %} · {{ w.cat.release_date|date:"M Y" }}{% endif %}{% if w.cat.available is False %} · <span class="sold-out">agotado en la editorial</span>{% endif %}</div>
       </div>
       <div class="row" style="gap:6px; margin-left:auto">
         {% if w.cat.shop_url %}<a class="btn btn-sm btn-accent" href="{{ w.cat.shop_url }}" target="_blank" rel="noopener">Comprar ↗</a>{% endif %}

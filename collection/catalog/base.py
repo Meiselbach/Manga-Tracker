@@ -18,6 +18,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
+from django.utils import timezone
 
 from ..models import CatalogVolume, Publisher, Series
 
@@ -214,6 +215,7 @@ class Product:
     language: str = "es"
     series_url: str = ""  # the series' own page in the store, if it has one
     gallery: list[str] = field(default_factory=list)  # every image of the product, when the store has several
+    available: bool | None = None  # in stock at the shop; None if the source doesn't say
 
 
 class Source:
@@ -275,6 +277,8 @@ class IngestStats:
     volumes_updated: int = 0
     new_volume_ids: list = field(default_factory=list)
     previously_known_series: set = field(default_factory=set)
+    sold_out_ids: list = field(default_factory=list)  # were in stock, now aren't
+    restocked_ids: list = field(default_factory=list)  # were sold out, available again (reprint)
 
     def __str__(self):
         return (
@@ -396,6 +400,12 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
                 "release_date": p.release_date,
             }
             vol = known.get((source.key, p.source_id))
+            if p.available is not None:
+                values["available"] = p.available
+                if vol is None or vol.available != p.available:
+                    values["available_changed_at"] = timezone.now()
+                if vol is not None and vol.available is not None and vol.available != p.available:
+                    (stats.restocked_ids if p.available else stats.sold_out_ids).append(vol.pk)
             if vol is None:
                 new = CatalogVolume.objects.create(source=source.key, source_id=p.source_id, **values)
                 stats.volumes_created += 1

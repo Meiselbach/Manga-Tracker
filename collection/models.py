@@ -145,6 +145,9 @@ class CatalogVolume(models.Model):
     cover_url = models.URLField("portada", max_length=500, blank=True)
     shop_url = models.URLField("enlace a la tienda", max_length=500, blank=True)
     release_date = models.DateField("fecha de salida", null=True, blank=True)
+    # In stock at the publisher's shop: True/False when the source says it, None when it doesn't.
+    available = models.BooleanField("disponible en la editorial", null=True, blank=True)
+    available_changed_at = models.DateTimeField(null=True, blank=True)
     source = models.CharField(max_length=30)
     source_id = models.CharField(max_length=120)
     updated_at = models.DateTimeField(auto_now=True)
@@ -209,6 +212,8 @@ class Notification(models.Model):
     class Kind(models.TextChoices):
         NEW_VOLUME = "new_volume", "Nuevo tomo"
         NEW_BY_AUTHOR = "new_by_author", "Novedad de un mangaka que sigues"
+        OUT_OF_STOCK = "out_of_stock", "Se ha agotado"
+        BACK_IN_STOCK = "back_in_stock", "Vuelve a estar disponible"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.NEW_VOLUME)

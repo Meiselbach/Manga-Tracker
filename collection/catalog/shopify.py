@@ -107,6 +107,7 @@ class ShopifySource(Source):
             release_date=date.fromisoformat(published) if published else None,
             demographic=next((DEMOGRAPHICS[k] for k in tag_keys if k in DEMOGRAPHICS), ""),
             single_volume=single,
+            available=variant["available"] if isinstance(variant.get("available"), bool) else None,
         )
 
     def assign_authors(self, parsed):

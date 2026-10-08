@@ -2,7 +2,7 @@ Hola {{ user.name }},
 
 {% if items|length == 1 %}Hay una novedad para ti:{% else %}Hay {{ items|length }} novedades para ti:{% endif %}
 {% for n in items %}
-· {{ n.volume.title }}{% if n.kind == "new_by_author" %} (de {{ n.volume.series.author }}, que sigues){% endif %}{% if n.volume.release_date %} — {{ n.volume.release_date|date:"j M Y" }}{% endif %}{% if n.volume.shop_url %}
+· {{ n.volume.title }}{% if n.kind == "new_by_author" %} (de {{ n.volume.series.author }}, que sigues){% elif n.kind == "out_of_stock" %} — se ha agotado en la editorial{% elif n.kind == "back_in_stock" %} — vuelve a estar disponible{% endif %}{% if n.volume.release_date %} — {{ n.volume.release_date|date:"j M Y" }}{% endif %}{% if n.volume.shop_url %}
   {{ n.volume.shop_url }}{% endif %}
 {% endfor %}
 Míralos en tu cuenta: {{ SITE_URL }}/avisos/

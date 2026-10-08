@@ -140,7 +140,7 @@
   <div class="buy-list">
     <span class="label">Te falta{{ missing_to_buy|length|pluralize:"n" }}:</span>
     {% for n, cat in missing_to_buy %}
-      {% if cat.shop_url %}<a class="chip" href="{{ cat.shop_url }}" target="_blank" rel="noopener" title="{{ cat.title }}{% if cat.price %} · {{ cat.price|euro }}{% endif %}">Tomo {{ n }}{% if cat.price and show_prices %} <span class="n">{{ cat.price|euro }}</span>{% endif %} ↗</a>{% else %}<span class="chip" style="cursor:default">Tomo {{ n }}</span>{% endif %}
+      {% if cat.shop_url %}<a class="chip" href="{{ cat.shop_url }}" target="_blank" rel="noopener" title="{{ cat.title }}{% if cat.price %} · {{ cat.price|euro }}{% endif %}">Tomo {{ n }}{% if cat.price and show_prices %} <span class="n">{{ cat.price|euro }}</span>{% endif %}{% if cat.available is False %} <span class="sold-out">agotado</span>{% endif %} ↗</a>{% else %}<span class="chip" style="cursor:default">Tomo {{ n }}</span>{% endif %}
     {% endfor %}
     <form method="post" action="{% url 'wish_add' %}" style="display:inline">{% csrf_token %}
       <input type="hidden" name="series" value="{{ series.pk }}">
