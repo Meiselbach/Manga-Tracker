@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Block, ClubMember, ClubMessage, ClubPick, Friendship, Report
+from .models import Block, ClubMember, ClubMessage, ClubPick, Friendship, PurchasePost, Report
 
 
 @admin.register(Friendship)
@@ -36,3 +36,10 @@ class ClubMessageAdmin(admin.ModelAdmin):
 
 
 admin.site.register(ClubMember)
+
+
+@admin.register(PurchasePost)
+class PurchasePostAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "user", "caption", "hidden")
+    list_filter = ("hidden",)
+    list_editable = ("hidden",)

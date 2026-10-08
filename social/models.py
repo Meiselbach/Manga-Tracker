@@ -184,3 +184,39 @@ class ClubMessage(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+# --- Purchase photos --------------------------------------------------------------------------------------
+
+
+def post_image_path(instance, filename):
+    import uuid
+
+    return f"compras/{instance.user_id}/{uuid.uuid4().hex}.jpg"
+
+
+class PurchasePost(models.Model):
+    """A photo of something you bought, with a short note. Visible to whoever can see your collection."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="purchase_posts")
+    image = models.ImageField("foto", upload_to=post_image_path)
+    caption = models.CharField("nota", max_length=500, blank=True)
+    series = models.ForeignKey("collection.Series", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    hidden = models.BooleanField("oculta por moderación", default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "foto de compra"
+        verbose_name_plural = "fotos de compras"
+
+    def __str__(self):
+        return f"{self.user} · {self.created_at:%d/%m/%Y}"
+
+
+class PostLike(models.Model):
+    post = models.ForeignKey(PurchasePost, on_delete=models.CASCADE, related_name="likes")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["post", "user"], name="unique_post_like")]

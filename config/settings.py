@@ -90,6 +90,10 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+# User uploads (purchase photos). Locally in media/; in production point MEDIA_ROOT to a persistent volume
+# or plug an object storage (e.g. Cloudflare R2 through django-storages) into STORAGES["default"].
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {

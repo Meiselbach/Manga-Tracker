@@ -13,6 +13,7 @@ from collection.views import build_dashboard_context, list_context, series_conte
 
 from .activity import friends_activity, friends_reading_now
 from .affinity import affinity
+from .posts import visible_posts
 from .models import Block, Friendship, Report, blocked_ids, can_view_collection, friends_of, is_blocked
 
 User = get_user_model()
@@ -61,6 +62,8 @@ def friends(request):
             "friends": _with_affinity(request.user, _with_volume_counts(friends_of(request.user))),
             "received": pending.filter(to_user=request.user).select_related("from_user"),
             "activity": friends_activity(request.user, limit=20),
+            "posts": visible_posts(request.user, [request.user, *friends_of(request.user)])[:24],
+            "my_series": UserSeries.objects.filter(user=request.user).select_related("series").order_by("series__title"),
             "reading_now": friends_reading_now(request.user),
             "sent": pending.filter(from_user=request.user).select_related("to_user"),
         },
@@ -130,6 +133,7 @@ def profile(request, username):
         ctx.update(build_dashboard_context(summaries))
         ctx.update(list_context(request, summaries))
         ctx["show_prices"] = state == "self" or owner.show_prices
+        ctx["posts"] = visible_posts(request.user, [owner])[:12]
         if request.user.is_authenticated and state != "self":
             ctx["affinity"] = affinity(request.user, owner)
     return render(request, "social/profile.html", ctx)

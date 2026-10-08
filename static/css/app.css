@@ -1045,3 +1045,14 @@ dialog.modal::backdrop { background: rgba(10, 10, 12, .45); backdrop-filter: blu
 .club-chat { display: grid; gap: 14px; max-height: 420px; overflow-y: auto; }
 .club-msg { display: grid; grid-template-columns: 30px 1fr; gap: 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ---------- purchase photos ---------- */
+
+.post-form { margin-bottom: 16px; }
+.posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.post { margin: 0; overflow: hidden; display: flex; flex-direction: column; }
+.post img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--surface-2); }
+.post figcaption { padding: 12px 14px; display: grid; gap: 6px; }
+.post figcaption p { margin: 0; font-size: 14px; }
+.post-actions { gap: 14px; align-items: center; }
+.link-btn.liked { color: var(--accent); text-decoration: none; }

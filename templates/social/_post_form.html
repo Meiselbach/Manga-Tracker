@@ -1,0 +1,13 @@
+<form method="post" action="{% url 'post_create' %}" enctype="multipart/form-data" class="card card-pad stack post-form">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <h2>Enseña tu última compra</h2>
+  <div class="form-grid">
+    <div class="field" style="grid-column: span 3"><label for="pf-image">Foto</label><input id="pf-image" type="file" name="image" accept="image/jpeg,image/png,image/webp" capture="environment" required></div>
+    <div class="field" style="grid-column: span 3"><label for="pf-series">Serie (opcional)</label>
+      <select id="pf-series" name="series"><option value="">—</option>{% for e in my_series %}<option value="{{ e.series_id }}">{{ e.series.title }}</option>{% endfor %}</select></div>
+    <div class="field" style="grid-column: span 6"><label for="pf-caption">Nota (opcional)</label><input id="pf-caption" type="text" name="caption" maxlength="500" placeholder="¡Por fin el tomo 23!"></div>
+  </div>
+  <p class="small faint" style="margin:0">La ven quienes pueden ver tu colección. Quitamos los datos de ubicación de la foto.</p>
+  <div><button class="btn btn-accent btn-sm" type="submit">Publicar</button></div>
+</form>

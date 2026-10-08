@@ -1,12 +1,15 @@
 from django.urls import path
 
-from . import club, views
+from . import club, posts, views
 
 urlpatterns = [
     path("amigos/", views.friends, name="friends"),
     path("amigos/solicitar/<str:username>/", views.friend_request, name="friend_request"),
     path("amigos/<int:pk>/<str:action>/", views.friend_respond, name="friend_respond"),
     path("amigos/quitar/<str:username>/", views.friend_remove, name="friend_remove"),
+    path("fotos/nueva/", posts.post_create, name="post_create"),
+    path("fotos/<int:pk>/me-gusta/", posts.post_like, name="post_like"),
+    path("fotos/<int:pk>/borrar/", posts.post_delete, name="post_delete"),
     path("club/", club.club, name="club"),
     path("club/<int:pk>/", club.club, name="club_pick"),
     path("club/<int:pk>/apuntarme/", club.club_join, name="club_join"),

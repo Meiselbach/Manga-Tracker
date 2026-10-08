@@ -54,6 +54,12 @@
 </section>
 {% endif %}
 {% include "collection/_stats_panel.html" %}
+{% if posts %}
+<section style="margin-top:36px">
+  <div class="section-title"><h2>Compras</h2></div>
+  {% include "social/_posts.html" %}
+</section>
+{% endif %}
 <section style="margin-top:36px">
   <div class="section-title"><h2>Colección</h2></div>
   {% include "collection/_collection_browser.html" %}
