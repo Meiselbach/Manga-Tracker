@@ -65,6 +65,10 @@ Se respetan `robots.txt` y pausas entre peticiones. Solo se guardan datos factua
 - `collection/importer.py` — lee el Excel, interpreta comentarios como «falta 11 y 14» o «tengo el 4» y avisa de lo que no cuadra.
 - En la ficha de una serie, tocar un tomo lo cicla: *lo tengo → leído → quitar*. El lápiz abre comentario, precio pagado y fecha.
 
+## Cómo se ha desarrollado
+
+Con **Claude Code** como asistente (los commits llevan `Co-Authored-By`). Las reglas para la IA están en [`AGENTS.md`](AGENTS.md) y la guía completa en [`docs/GUIA_DEL_PROYECTO.md`](docs/GUIA_DEL_PROYECTO.md): tests y lint en verde antes y después de cada cambio, un módulo y un fichero de tests por funcionalidad, privacidad comprobada en cada vista con datos de otro usuario y nada de esquivar protecciones de las webs de las editoriales.
+
 ## Producción
 
 Variables de entorno: `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DATABASE_URL` (PostgreSQL, p. ej. Supabase).
