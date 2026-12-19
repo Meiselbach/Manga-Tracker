@@ -23,10 +23,11 @@ Abre http://127.0.0.1:8000, crea una cuenta y usa **Importar Excel** desde el me
 
 Crea los usuarios `demo` y `amigo` (ya amigos entre sí; la contraseña está en `collection/management/commands/seed_demo.py`) e importa el Excel en `demo`. Solo para desarrollo local.
 
-### Tests
+### Tests y lint
 
 ```bash
 .venv/Scripts/python -m pytest
+.venv/Scripts/ruff check .
 ```
 
 Si existe `~/Downloads/Mangas (1).xlsx`, un test comprueba que la importación da los mismos totales que el Excel (314 tomos, 3.183,71 €, 27 faltantes, 285,90 € para acabar).
@@ -57,8 +58,9 @@ Se respetan `robots.txt` y pausas entre peticiones. Solo se guardan datos factua
 |---|---|
 | `accounts` | Usuario, perfil y privacidad (pública / solo amigos / privada, mostrar precios, mostrar comentarios) |
 | `collection` | Catálogo compartido (`Series`, `Publisher`), colección del usuario (`UserSeries`), tomos (`Volume`), estadísticas e importador de Excel |
-| `social` | Solicitudes de amistad, perfiles y reglas de quién puede ver qué |
+| `social` | Amistades, perfiles, afinidad, club de lectura, fotos de compras, estantería del mes y moderación |
 
+- `collection/views/` — un módulo por funcionalidad (panel, ficha de serie, escáner, deseos, «mi mes»…), cada uno con su fichero de tests en `tests/`.
 - `collection/stats.py` — las cuentas del Excel: tomos, valor, media €/V, faltan, faltan en series activas, dinero para acabar, leídos.
 - `collection/importer.py` — lee el Excel, interpreta comentarios como «falta 11 y 14» o «tengo el 4» y avisa de lo que no cuadra.
 - En la ficha de una serie, tocar un tomo lo cicla: *lo tengo → leído → quitar*. El lápiz abre comentario, precio pagado y fecha.

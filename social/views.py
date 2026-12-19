@@ -8,14 +8,15 @@ from django.views.decorators.http import require_POST
 
 from collection.models import UserSeries
 from collection.stats import summarize, user_collection
-from collection.features import review_context
-from collection.volume_comments import volume_comments_context
-from collection.views import build_dashboard_context, list_context, series_context
+from collection.views.dashboard import build_dashboard_context, list_context
+from collection.views.reviews import review_context
+from collection.views.series import series_context
+from collection.views.volume_comments import volume_comments_context
 
 from .activity import friends_activity, friends_reading_now
 from .affinity import affinity
-from .posts import visible_posts
 from .models import Block, Friendship, Report, blocked_ids, can_view_collection, friends_of, is_blocked
+from .posts import visible_posts
 
 User = get_user_model()
 

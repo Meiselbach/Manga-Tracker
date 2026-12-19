@@ -1,17 +1,16 @@
 """Accounts created or linked through Google come with a verified email and a real name."""
 
+from allauth.account.signals import user_signed_up
 from allauth.socialaccount.signals import social_account_added, social_account_updated
 from django.dispatch import receiver
-from allauth.account.signals import user_signed_up
 
 
 def _trust_google(user, sociallogin):
     changed = []
     data = sociallogin.account.extra_data if sociallogin else {}
-    if data.get("email_verified") or data.get("verified_email"):
-        if user.email and not user.email_verified:
-            user.email_verified = True
-            changed.append("email_verified")
+    if (data.get("email_verified") or data.get("verified_email")) and user.email and not user.email_verified:
+        user.email_verified = True
+        changed.append("email_verified")
     if not user.display_name and data.get("name"):
         user.display_name = data["name"][:60]
         changed.append("display_name")

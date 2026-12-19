@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
+from django.urls import reverse
 from openpyxl import Workbook
 
 from collection.importer import WorkbookError, apply_import, format_spec, guess_volumes, parse_spec, parse_workbook
@@ -10,6 +11,8 @@ from collection.models import Language, UserSeries
 from collection.stats import collection_stats, summarize, user_collection
 
 REAL_EXCEL = Path.home() / "Downloads" / "Mangas (1).xlsx"
+
+
 HEADER = ["MANGA", "MANGAKA", "EDITORIAL", "ESTADO", "TOMOS", "TOTAL", "FALTAN", "€/V", "€T", "COMENTARIOS", "LEIDOS"]
 
 
@@ -142,3 +145,30 @@ def test_real_excel_matches_its_own_totals(user):
     assert stats.total_value == Decimal("3183.71")  # TOTAL DINERO
     assert stats.missing_wanted == 27  # FALTAN QUIERO
     assert stats.cost_to_finish == Decimal("285.90")  # DINERO PARA ACABAR
+
+
+pytestmark = pytest.mark.django_db
+
+
+class TestCsvImport:
+    def upload(self, client, name, content: bytes):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        return client.post(reverse("import_upload"), {"file": SimpleUploadedFile(name, content, content_type="text/csv")})
+
+    def test_excel_style_csv_with_semicolons_and_accents(self, client, user):
+        client.force_login(user)
+        csv_text = "MANGA;MANGAKA;EDITORIAL;ESTADO;TOMOS;TOTAL;€/V;COMENTARIOS;LEIDOS\nPisadas en la Nieve;Ichigo Takano;Kibook;COMPLETADO;1;1;24,95;;1\nBerserk;Kentaro Miura;Panini;EN PROCESO;16;42;8;falta 11 y 14;10\n"
+        resp = self.upload(client, "coleccion.csv", csv_text.encode("cp1252"))
+        assert resp.status_code == 302
+        rows = client.session["import_rows"]
+        assert [r["title"] for r in rows] == ["Pisadas en la Nieve", "Berserk"]
+        berserk = rows[1]
+        assert "11" not in berserk["owned_spec"].split(",") and berserk["total"] == 42
+
+    def test_round_trip_with_our_own_export(self, client, user):
+        client.force_login(user)
+        csv_text = "MANGA,MANGAKA,EDITORIAL,ESTADO,TOMOS,TOTAL,FALTAN,€/V,€T,LEIDOS,TOMOS QUE TENGO,NOTAS\nMonster,Naoki Urasawa,Planeta,EN PROCESO,3,9,6,9.95,29.85,1,\"2, 5, 7\",\n"
+        self.upload(client, "mangashelf-luffy.csv", csv_text.encode("utf-8-sig"))
+        row = client.session["import_rows"][0]
+        assert row["owned_spec"] == "2, 5, 7" and row["read_spec"] == "2"

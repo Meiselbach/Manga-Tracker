@@ -41,7 +41,7 @@ def contrast(a, b) -> float:
 
 
 def _mix(rgb, target, amount: float):
-    return tuple(c + (t - c) * amount for c, t in zip(rgb, target))
+    return tuple(c + (t - c) * amount for c, t in zip(rgb, target, strict=True))
 
 
 def _on(rgb) -> str:

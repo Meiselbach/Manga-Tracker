@@ -9,13 +9,13 @@ import logging
 import re
 import time
 import unicodedata
-from difflib import get_close_matches
 import urllib.error
 import urllib.request
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from difflib import get_close_matches
 
 from django.db import transaction
 from django.utils import timezone
@@ -364,10 +364,9 @@ def ingest(source: Source, products: list[Product]) -> IngestStats:
             series.total_volumes = top
             changed.add("total_volumes")
         from_this_source = series.source == source.key or series.cover_url in old_covers
-        if first.cover_url and (not series.cover_url or from_this_source):
-            if series.cover_url != first.cover_url:
-                series.cover_url = first.cover_url
-                changed.add("cover_url")
+        if first.cover_url and (not series.cover_url or from_this_source) and series.cover_url != first.cover_url:
+            series.cover_url = first.cover_url
+            changed.add("cover_url")
         shop = next((p.series_url for p in items if p.series_url), "") or first.shop_url
         if shop and series.shop_url != shop and (not series.shop_url or series.source == source.key):
             series.shop_url = shop

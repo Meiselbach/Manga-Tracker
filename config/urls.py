@@ -3,7 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-from collection.views import home
+from collection.views.dashboard import home
 
 urlpatterns = [
     path("", home, name="home"),

@@ -143,7 +143,17 @@ collection/             Núcleo: catálogo, colección, tomos, estadísticas, im
   models.py             Publisher, Series, UserSeries, Volume, CatalogVolume
   stats.py              Cálculos (las fórmulas del Excel) → SeriesSummary, CollectionStats
   importer.py           Importador del Excel del usuario
-  views.py              Panel, colección, ficha, tomos (HTMX), catálogo, importación
+  views/                Vistas, un módulo por funcionalidad (cada uno con su docstring)
+    dashboard.py        Inicio, panel y lista de la colección (filtros y orden)
+    series.py           Ficha de una serie: añadir, editar, borrar, tomos (HTMX)
+    catalog.py          Catálogo de editoriales y vincular tu serie
+    importing.py        Importar Excel/CSV con paso de revisión
+    scanner.py          Escáner / añadir por ISBN (incluye ISBN desconocidos)
+    wishlist.py         Lista de deseos y lista de regalos compartible
+    reading.py          Pila de pendientes y marcar leídos
+    wrapups.py          «Mi mes» y «Mi año en manga» (+ imagen para compartir)
+    releases.py, reviews.py, authors.py, discover.py, statistics.py,
+    notifications.py, gems.py, volume_comments.py, helpers.py
   forms.py              Formularios (serie, tomo, marcar varios, subir Excel)
   catalog/              Importadores de catálogos de editoriales
     base.py             Product, Source, Http, split_title/tidy_title, ingest()
@@ -161,7 +171,7 @@ social/                 Amistades, perfiles públicos, reglas de visibilidad
 templates/              HTML (Django templates + partials para HTMX)
 static/css/app.css      Todo el diseño (tokens de color, claro/oscuro)
 static/js/app.js        Tema, diálogo modal, toasts, confirmaciones
-tests/                  pytest
+tests/                  pytest, un fichero por funcionalidad (test_<módulo>.py)
 docs/                   Esta guía
 data/                   (ignorado por git) logs de importación, copias de BD, datasets
 ```
@@ -238,7 +248,7 @@ Todas las series con tomos de editorial, buscables y filtrables, con portada y "
 
 ---
 
-### 7.8 Funciones de uso diario (código en `collection/features.py`, `social/activity.py`, `social/card.py`)
+### 7.8 Funciones de uso diario (código en `collection/views/`, `social/activity.py`, `social/card.py`)
 - **Escáner**: busca el ISBN en `CatalogVolume.isbn` (convierte ISBN-10); «Añadir» crea la serie en tu colección si no la tenías y quita el tomo de deseos.
 - **Novedades**: tomos del catálogo con `release_date` entre −45 y +120 días; «De mis series» o «Todas».
 - **Deseos** (`Wish`): tomo concreto o serie, 3 prioridades, total con el PVP del catálogo. Marcar un tomo como tuyo lo quita solo.
@@ -272,11 +282,11 @@ Todas las series con tomos de editorial, buscables y filtrables, con portada y "
 
 - **Agotado y reedición** (`CatalogVolume.available`, `notify.notify_stock_changes`): si la fuente dice si hay stock (`Product.available`), `ingest` guarda los cambios y avisa «Se ha agotado» / «Vuelve a estar disponible» a quien aún quiere ese tomo (lista de deseos, o serie activa sin ese número). De momento solo Milky Way (Shopify, `variants[0].available`); Norma reutiliza fichas ya importadas y no refresca el stock. Etiqueta «agotado» en catálogo, ficha y lista de deseos.
 
-- **Opiniones por tomo** (`collection/volume_comments.py`, `VolumeComment`): nota (1–5) y comentario por tomo, uno por persona y tomo. Solo puedes opinar de un tomo que has marcado como leído, y solo ves las opiniones de los tomos que has leído (los demás aparecen con candado y el número de comentarios). En la ficha de tu serie y en la de un amigo. Ocultables desde el admin.
+- **Opiniones por tomo** (`collection/views/volume_comments.py`, `VolumeComment`): nota (1–5) y comentario por tomo, uno por persona y tomo. Solo puedes opinar de un tomo que has marcado como leído, y solo ves las opiniones de los tomos que has leído (los demás aparecen con candado y el número de comentarios). En la ficha de tu serie y en la de un amigo. Ocultables desde el admin.
 
 - **Mi mes en manga** (`features.month_summary`, `/mi-mes/`): resumen mensual (tomos nuevos con sus portadas, leídos, horas, gasto comparado con el mes anterior, series empezadas y completadas, serie más leída, mangaka y mejor nota) e imagen 1080×1920 con el mismo diseño que la anual. Los primeros 5 días del mes muestra el mes anterior.
 
-- **Joyas de la estantería** (`collection/gems.py`, `Volume.gem`, `Volume.gem_photo`): en el formulario de cada tomo se marca si es primera edición, especial, firmado o difícil de encontrar, con foto opcional como prueba (mismo tratamiento que las fotos de compras). `/joyas/<usuario>/` las muestra (respeta la privacidad) junto a «Lo pillaste a tiempo»: tomos que tienes y que la editorial agotó después de comprarlos.
+- **Joyas de la estantería** (`collection/views/gems.py`, `Volume.gem`, `Volume.gem_photo`): en el formulario de cada tomo se marca si es primera edición, especial, firmado o difícil de encontrar, con foto opcional como prueba (mismo tratamiento que las fotos de compras). `/joyas/<usuario>/` las muestra (respeta la privacidad) junto a «Lo pillaste a tiempo»: tomos que tienes y que la editorial agotó después de comprarlos.
 
 ## 8. El catálogo de editoriales (importadores)
 
@@ -364,6 +374,8 @@ Concepto: **"washi & sumi"** (papel japonés de día, tinta de noche) con un ún
 - `test_views.py`: páginas, ciclo de tomos, comentarios, marcar varios, permisos, amigos y privacidad.
 - `test_catalog.py`: `split_title`, mapeo Shopify, `ingest` (idempotencia, alias/erratas, no fusionar series distintas), páginas de catálogo.
 - `test_catalog_sources.py`: parsers de Norma, Ivrea, ECC y PrestaShop con HTML real recortado (sin red).
+- Un fichero por funcionalidad con el mismo nombre que su módulo de vistas: `test_scanner.py`, `test_wishlist.py`, `test_wrapups.py`, `test_club.py`, `test_moderation.py`, etc. Las fixtures comunes (`user`, `other`, `berserk`) están en `conftest.py`.
+- Lint: `ruff check .` (configuración en `ruff.toml`).
 
 Regla: **toda fuente nueva o cambio de parser lleva test con HTML de ejemplo**.
 
@@ -471,11 +483,11 @@ Mismo modelo de datos para Latinoamérica (Ivrea Argentina, Panini México) y lu
 
 ## 15. Reglas para quien continúe (humano o IA)
 
-1. **Lee esta guía y el README antes de tocar nada.** Ejecuta `pytest`: debe salir todo en verde.
+1. **Lee esta guía y el README antes de tocar nada.** Ejecuta `pytest` y `ruff check .`: debe salir todo en verde.
 2. **No rompas las cuentas del Excel**: los tests de `stats`/importer las protegen.
 3. **Cambios en parsers → test con HTML real recortado.** Prueba siempre con `--dry-run --limit` antes de importar.
 4. **Respeta las webs**: `robots.txt`, pausas, User-Agent honesto. **Nunca** esquivar protecciones anti-bots ni falsear el navegador.
 5. **Privacidad**: toda vista que muestre datos de otro usuario debe pasar por `can_view_collection` y respetar `show_prices`/`show_notes`.
-6. Mantén el estilo del código existente (vistas basadas en funciones, partials de HTMX, CSS con tokens; nada de frameworks nuevos sin motivo claro).
+6. Mantén el estilo del código existente (vistas basadas en funciones, partials de HTMX, CSS con tokens; nada de frameworks nuevos sin motivo claro). Una funcionalidad nueva va en su propio módulo de `collection/views/` (o de `social/`) con su `tests/test_<módulo>.py`; no hagas crecer un fichero «cajón de sastre».
 7. Nada de secretos en el repositorio: claves y contraseñas por variables de entorno.
 8. Actualiza **esta guía** cuando cambies algo importante (estado, decisiones, hoja de ruta).

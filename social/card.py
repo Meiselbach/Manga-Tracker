@@ -73,7 +73,7 @@ def build_card(owner, show_prices: bool) -> bytes:
     urls = [s.series.cover_url for s in featured]
     with ThreadPoolExecutor(max_workers=6) as pool:
         images = list(pool.map(lambda u: _fetch(u) if u else None, urls))
-    for i, (s, cover) in enumerate(zip(featured, images)):
+    for i, (s, cover) in enumerate(zip(featured, images, strict=True)):
         x = left + (i % 3) * (cw + gap)
         y = top + (i // 3) * (ch + gap) if i < 9 else 0
         if y + ch > H - 230:

@@ -37,7 +37,7 @@ def validate_photo(upload):
         img = Image.open(upload)
         img.verify()
     except (UnidentifiedImageError, OSError, SyntaxError):
-        raise forms.ValidationError("Eso no parece una foto (usa JPG, PNG o WEBP).")
+        raise forms.ValidationError("Eso no parece una foto (usa JPG, PNG o WEBP).") from None
     return upload
 
 

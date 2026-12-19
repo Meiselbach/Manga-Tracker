@@ -57,7 +57,7 @@ class NormaEditorial(Source):
         """Norma files «Edición coleccionista», «Kanzenban»… as their own series (own URL slug).
         If every volume under a slug shares the same edition, it's part of the series name."""
         by_slug = {}
-        for item, p in zip(items, products):
+        for item, p in zip(items, products, strict=False):
             by_slug.setdefault(item["series"], []).append(p)
         for group in by_slug.values():
             variants = {p.variant for p in group}

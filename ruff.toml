@@ -1,0 +1,15 @@
+# Linting: `ruff check .`  (installed with requirements-dev.txt)
+line-length = 130
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "DJ"]
+ignore = [
+    "E501",   # long template strings and test data lines are fine
+    "DJ008",  # join-table models (likes, votes, members) have no useful __str__
+    "DJ012",  # member order in models is kept as written
+]
+
+[lint.isort]
+split-on-trailing-comma = false
